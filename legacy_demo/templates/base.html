@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Hospital Management System{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if me %}
+<div class="layout">
+  <nav class="side">
+    <div class="brand">HMS<span>Hospital Management System</span></div>
+    {% for ep, label in nav %}
+      <a href="{{ url_for(ep) }}" class="{{ 'on' if request.endpoint == ep else '' }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="main">
+    <div class="top">
+      <div class="who">{{ me.name }} · <b>{{ me.role|capitalize }}</b></div>
+      <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button class="btn sec small">Log out</button></form>
+    </div>
+    <div class="content">
+      {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% else %}
+  {% block public %}{% endblock %}
+{% endif %}
+</body>
+</html>

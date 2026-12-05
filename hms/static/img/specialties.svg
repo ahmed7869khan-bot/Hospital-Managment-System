@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Hospital specialties: heart, brain, eye, kidney, bones, pregnancy care and stomach">
+  <!-- Original illustration for this app. Honeycomb of specialty icons, no people. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f9fd"/><stop offset=".55" stop-color="#e3eff9"/><stop offset="1" stop-color="#cfe3f3"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef5fb"/></linearGradient>
+    <radialGradient id="pain" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd166"/><stop offset=".5" stop-color="#ff8a3d" stop-opacity=".75"/><stop offset="1" stop-color="#ff5a3d" stop-opacity="0"/></radialGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#1d3f66" flood-opacity=".16"/></filter>
+    <!-- flat-top hexagon, radius 84 -->
+    <path id="hex" d="M84 0 L42 72.7 L-42 72.7 L-84 0 L-42 -72.7 L42 -72.7 Z"/>
+  </defs>
+
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <circle cx="300" cy="290" r="270" fill="url(#glow)"/>
+
+  <!-- faint background honeycomb -->
+  <g fill="none" stroke="#b9d3ea" stroke-width="1.5" opacity=".55">
+    <use href="#hex" transform="translate(545 120) scale(.55)"/><use href="#hex" transform="translate(545 210) scale(.55)"/>
+    <use href="#hex" transform="translate(60 520) scale(.55)"/><use href="#hex" transform="translate(500 520) scale(.4)"/>
+    <use href="#hex" transform="translate(70 70) scale(.4)"/>
+  </g>
+  <!-- faint stethoscope line art -->
+  <g fill="none" stroke="#a9c8e4" stroke-width="5" stroke-linecap="round" opacity=".6">
+    <path d="M470 600 C470 540 520 520 545 470 C565 430 560 395 540 380"/>
+    <path d="M540 380 C525 370 505 372 500 390"/><path d="M540 380 C555 368 575 375 578 393"/>
+    <circle cx="470" cy="600" r="0"/>
+  </g>
+  <g fill="#9fc2e2" opacity=".7"><path d="M528 300h8v-8h8v8h8v8h-8v8h-8v-8h-8z"/><path d="M40 300h6v-6h6v6h6v6h-6v6h-6v-6h-6z"/></g>
+  <g fill="#b6d1ea"><circle cx="95" cy="430" r="3"/><circle cx="110" cy="440" r="3"/><circle cx="125" cy="430" r="3"/><circle cx="510" cy="60" r="3"/><circle cx="525" cy="70" r="3"/></g>
+
+  <!-- honeycomb tiles -->
+  <g filter="url(#sh)" fill="url(#tile)" stroke="#ffffff" stroke-width="6">
+    <use href="#hex" transform="translate(300 300)"/>
+    <use href="#hex" transform="translate(300 140)"/>
+    <use href="#hex" transform="translate(162 220)"/>
+    <use href="#hex" transform="translate(438 220)"/>
+    <use href="#hex" transform="translate(162 380)"/>
+    <use href="#hex" transform="translate(438 380)"/>
+    <use href="#hex" transform="translate(300 460)"/>
+  </g>
+  <g fill="none" stroke="#cfe0f0" stroke-width="1.5">
+    <use href="#hex" transform="translate(300 300) scale(.9)"/><use href="#hex" transform="translate(300 140) scale(.9)"/>
+    <use href="#hex" transform="translate(162 220) scale(.9)"/><use href="#hex" transform="translate(438 220) scale(.9)"/>
+    <use href="#hex" transform="translate(162 380) scale(.9)"/><use href="#hex" transform="translate(438 380) scale(.9)"/>
+    <use href="#hex" transform="translate(300 460) scale(.9)"/>
+  </g>
+
+  <!-- centre: heart -->
+  <g transform="translate(300 305)">
+    <path d="M0 42 C-30 22 -50 2 -50 -20 C-50 -38 -36 -50 -21 -50 C-10 -50 -3 -44 0 -36 C3 -44 10 -50 21 -50 C36 -50 50 -38 50 -20 C50 2 30 22 0 42 Z" fill="#e0384a"/>
+    <path d="M-30 -38 C-20 -20 -12 -2 -14 22" fill="none" stroke="#b81f33" stroke-width="3" stroke-linecap="round"/>
+    <path d="M12 -30 C18 -12 24 2 18 24" fill="none" stroke="#b81f33" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-8 -48 L-8 -66 C-8 -74 4 -74 4 -66 L4 -46" fill="#2f6fd6"/>
+    <path d="M8 -46 C8 -64 22 -70 30 -60 L24 -52 C20 -58 16 -54 16 -44 Z" fill="#e85a6a"/>
+    <path d="M-20 -46 C-26 -58 -34 -60 -38 -54 L-30 -46 Z" fill="#2f6fd6"/>
+    <path d="M-34 -20 C-30 -30 -22 -34 -16 -32" fill="none" stroke="#ff9aa6" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- top: brain -->
+  <g transform="translate(300 142)">
+    <path d="M-44 6 C-52 -8 -44 -26 -28 -28 C-24 -42 -4 -46 4 -36 C14 -46 34 -42 36 -28 C50 -26 56 -8 48 4 C56 16 46 32 32 30 C26 42 8 44 2 34 C-6 44 -26 42 -30 30 C-46 32 -54 16 -44 6 Z" fill="#f4a3b5"/>
+    <g fill="none" stroke="#d4708a" stroke-width="3" stroke-linecap="round">
+      <path d="M2 -34 C-2 -14 6 8 2 32"/><path d="M-30 -14 C-20 -18 -14 -10 -18 -2 C-22 6 -14 12 -6 8"/>
+      <path d="M32 -14 C22 -18 16 -10 20 -2 C24 6 16 12 10 10"/><path d="M-36 16 C-26 12 -18 18 -20 26"/><path d="M38 16 C28 12 20 18 22 26"/>
+    </g>
+    <path d="M6 32 C8 40 10 46 16 50" fill="none" stroke="#d4708a" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <!-- top-left: eye -->
+  <g transform="translate(162 222)">
+    <path d="M-50 0 C-30 -30 30 -30 50 0 C30 30 -30 30 -50 0 Z" fill="#ffffff" stroke="#2f6fd6" stroke-width="4"/>
+    <circle r="19" fill="#3a8be0"/><circle r="9" fill="#102a4c"/><circle cx="6" cy="-7" r="5" fill="#ffffff"/>
+    <path d="M-40 -22 L-46 -32 M-20 -30 L-22 -42 M0 -32 L0 -44 M20 -30 L22 -42 M40 -22 L46 -32" stroke="#2f6fd6" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- top-right: kidneys and bladder -->
+  <g transform="translate(438 214)">
+    <path d="M-20 -40 C-42 -44 -52 -18 -44 0 C-38 14 -22 14 -20 2 C-19 -6 -24 -10 -20 -20 C-16 -28 -12 -38 -20 -40 Z" fill="#c9443e"/>
+    <path d="M20 -40 C42 -44 52 -18 44 0 C38 14 22 14 20 2 C19 -6 24 -10 20 -20 C16 -28 12 -38 20 -40 Z" fill="#c9443e"/>
+    <path d="M-20 -14 C-8 -10 -6 8 -6 26 M20 -14 C8 -10 6 8 6 26" fill="none" stroke="#e8b04a" stroke-width="3"/>
+    <path d="M-4 -40 L-4 30 M4 -40 L4 30" stroke="#2f6fd6" stroke-width="3"/>
+    <path d="M-16 28 C-16 46 16 46 16 28 C16 20 -16 20 -16 28 Z" fill="#e0384a"/>
+  </g>
+
+  <!-- bottom-left: knee joint -->
+  <g transform="translate(162 380)">
+    <circle r="34" fill="url(#pain)"/>
+    <path d="M-10 -56 L-8 -12 C-22 -10 -24 4 -12 6 L12 6 C24 4 22 -10 8 -12 L10 -56 Z" fill="#f3e6c8" stroke="#c9b48a" stroke-width="2.5"/>
+    <path d="M-12 12 C-22 14 -20 26 -8 26 L-8 58 L8 58 L8 26 C20 26 22 14 12 12 Z" fill="#f3e6c8" stroke="#c9b48a" stroke-width="2.5"/>
+    <ellipse cx="0" cy="9" rx="10" ry="4" fill="#ffb347"/>
+  </g>
+
+  <!-- bottom-right: pregnancy care (simple mother and baby symbol) -->
+  <g transform="translate(438 382)">
+    <circle cx="-4" cy="-38" r="12" fill="#e98aa6"/>
+    <path d="M-14 -22 C-24 -10 -24 10 -16 26 L-12 50 L10 50 L8 30 C26 30 34 14 28 0 C22 -12 8 -12 4 -20 C2 -24 -8 -26 -14 -22 Z" fill="#f2a6bd"/>
+    <path d="M30 -30 C30 -36 38 -36 38 -30 C38 -36 46 -36 46 -30 C46 -24 38 -20 38 -16 C38 -20 30 -24 30 -30 Z" fill="#e0384a"/>
+  </g>
+
+  <!-- bottom: stomach and intestines -->
+  <g transform="translate(300 462)">
+    <path d="M-10 -50 L-10 -38 C-34 -40 -40 -14 -24 -4 C-8 6 20 2 28 -14 C34 -26 28 -40 14 -38 C6 -37 4 -30 6 -24 C8 -18 0 -16 -6 -20 L-2 -50 Z" fill="#d94a4a"/>
+    <g fill="none" stroke="#c23b4b" stroke-width="7" stroke-linecap="round">
+      <path d="M-30 10 C-40 10 -40 24 -30 24 C-20 24 -20 38 -30 38 C-38 38 -38 50 -26 50 L26 50 C38 50 38 38 30 38 C20 38 20 24 30 24 C40 24 40 10 30 10 Z"/>
+    </g>
+    <g fill="none" stroke="#e57373" stroke-width="5" stroke-linecap="round">
+      <path d="M-14 16 C-6 12 0 22 -6 28 C-12 34 -2 40 4 34 C10 28 18 34 12 42"/>
+      <path d="M8 16 C14 14 18 20 14 24"/>
+    </g>
+  </g>
+</svg>

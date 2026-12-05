@@ -1,0 +1,33 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ d.name }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(d.name, (t('Doctors'), url_for('site.doctors'))) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-prof">
+  <div><div class="av">{{ p.avatar(d) }}</div>
+    <a class="ws-btn" style="width:100%;justify-content:center;margin-top:16px;box-sizing:border-box" href="{{ url_for('site.book', doctor=d.id) }}">{{ t('Book appointment') }}</a>
+    {% if s.phone %}<a class="ws-btn line" style="width:100%;justify-content:center;margin-top:10px;box-sizing:border-box" href="tel:{{ s.phone }}"><svg class="i"><use href="#i-phone"/></svg>{{ s.phone }}</a>{% endif %}</div>
+  <div>
+    <div class="ws-box">
+      {% if d.department %}<a class="tag" href="{{ url_for('site.specialty', did=d.department.id) }}" style="color:var(--teal);font-weight:700;text-transform:uppercase;letter-spacing:1px">{{ pick(d.department.name, d.department.name_ur) }}</a>{% endif %}
+      {% if d.is_head %}<span class="ws-head-badge">{{ t('Head of department') }}</span>{% endif %}
+      <h2 style="font-size:28px;margin:4px 0">{{ d.name }}</h2>
+      {% if d.designation %}<div class="ws-dsg">{{ t(d.designation) }}</div>{% endif %}
+      <div class="muted">{{ d.qualifications }}</div>
+      <div class="ws-facts">
+        <div><small>{{ t('Experience') }}</small><b>{{ d.experience_years or '-' }} {{ t('years') if d.experience_years }}</b></div>
+        <div><small>{{ t('OPD timings') }}</small><b>{{ timetable(d.opd_timings)[0]|join(' ') if d.opd_timings else '-' }}</b></div>
+        <div><small>{{ t('Consultation fee') }}</small><b>{{ d.consult_fee|inr if d.consult_fee else '-' }}</b></div>
+        <div><small>{{ t('Languages') }}</small><b>{{ d.languages or '-' }}</b></div>
+      </div>
+      {% if d.opd_timings and timetable(d.opd_timings)|length > 1 %}<h3 class="ws-sub">{{ t('OPD timings') }}</h3>{{ p.hours_table(d.opd_timings) }}{% endif %}
+      {% set bio = pick(d.bio, d.bio_ur) %}
+      {% if bio %}<h3 class="ws-sub">{{ t('About') }}</h3>{% for para in lines(bio) %}<p>{{ para }}</p>{% endfor %}{% endif %}
+      {% if expertise %}<h3 class="ws-sub">{{ t('Areas of expertise') }}</h3><ul class="ws-ticks two">{% for x in expertise %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+      {% if education %}<h3 class="ws-sub">{{ t('Education and training') }}</h3><ul class="ws-time">{% for x in education %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    {% if related %}<h2 style="color:var(--navy);margin:30px 0 16px">{{ t('Other doctors in this specialty') }}</h2>
+      <div class="ws-docs c3">{% for x in related %}{{ p.doc_card(x) }}{% endfor %}</div>{% endif %}
+  </div>
+</div></div></section>
+{% endblock %}

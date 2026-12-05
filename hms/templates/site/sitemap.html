@@ -1,0 +1,13 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Sitemap') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Sitemap')) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-smap">
+  <div class="ws-box"><h2>{{ t('Main pages') }}</h2>{% for e, l in [('site.index','Home'),('site.about','About us'),('site.specialties','Specialties'),('site.doctors','Find a doctor'),('site.book','Book appointment'),('site.packages','Health packages'),('site.insurance','Insurance'),('site.guide','Patient guide'),('site.articles','Health tips'),('site.refer','Refer a patient'),('site.careers','Careers'),('site.contact','Contact us'),('site.privacy','Privacy policy'),('site.terms','Terms of use')] %}<a href="{{ url_for(e) }}">{{ t(l) }}</a>{% endfor %}</div>
+  {% if centres %}<div class="ws-box"><h2>{{ t('Centres of excellence') }}</h2>{% for c in centres %}<a href="{{ url_for('site.centre', cid=c.id) }}">{{ pick(c.name, c.name_ur) }}</a>{% endfor %}</div>{% endif %}
+  <div class="ws-box"><h2>{{ t('Specialties') }}</h2>{% for d in depts_nav %}<a href="{{ url_for('site.specialty', did=d.id) }}">{{ pick(d.name, d.name_ur) }}</a>{% endfor %}</div>
+  <div class="ws-box"><h2>{{ t('Doctors') }}</h2>{% for d in doctors %}<a href="{{ url_for('site.doctor', uid=d.id) }}">{{ d.name }}</a>{% else %}<span class="muted">{{ t('Coming soon.') }}</span>{% endfor %}</div>
+  <div class="ws-box"><h2>{{ t('Health packages') }}</h2>{% for k in packages %}<a href="{{ url_for('site.package', pid=k.id) }}">{{ pick(k.name, k.name_ur) }}</a>{% endfor %}</div>
+</div></div></section>
+{% endblock %}

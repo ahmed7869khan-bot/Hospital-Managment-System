@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Permissions</h1>
+<p class="sub">Choose what each role may do in each module. <b>Default</b> = the built-in rule (what the role can do today).
+  <b>View</b> = open pages; <b>Edit</b> = also save / enter data; <b>Approve</b> = also approvals and sign-offs (bill approvals, lab sign-off).
+  The admin always has full access, and Administration stays admin-only.</p>
+<form method="post">{{ csrf() }}
+<div class="card" style="overflow-x:auto">
+  <table class="perm">
+    <tr><th>Module</th>{% for r in standard %}<th>{{ role_labels.get(r, r)|replace(' / ', '/') }}</th>{% endfor %}
+      {% for c in customs if c.active %}<th>{{ c.name }}<div class="tag">based on {{ c.base_role }}</div></th>{% endfor %}</tr>
+    {% for m, label in modules.items() %}<tr><td><b>{{ label }}</b></td>
+      {% for rk in standard + (customs|selectattr('active')|map(attribute='code')|list) %}{% set v = cells.get((rk, m)) %}
+      <td><select name="p:{{ rk }}:{{ m }}" class="lvl {{ 'set' if v is not none }}" style="width:auto">
+        <option value="" {{ 'selected' if v is none }}>Default</option>
+        {% for k, name in levels.items() %}<option value="{{ k }}" {{ 'selected' if v == k }}>{{ name }}</option>{% endfor %}</select></td>{% endfor %}</tr>{% endfor %}
+    {% for m, label in locked.items() %}<tr><td class="muted">{{ label }}</td><td colspan="{{ standard|length + customs|selectattr('active')|list|length }}" class="muted">admin only (cannot be changed)</td></tr>{% endfor %}
+  </table>
+  <p style="margin-top:12px"><button class="btn">Save permissions</button>
+    <span class="tag">Changes apply at once. Buttons on a few screens still follow the user's standard role.</span></p>
+</div>
+</form>
+<div class="grid g2">
+  <div class="card"><h2>Custom roles</h2>
+    <table>{% for c in customs %}<tr><td><b>{{ c.name }}</b> <span class="code">{{ c.code }}</span><div class="tag">based on {{ c.base_role }}</div></td>
+      <td><span class="badge {{ 'b-done' if c.active else 'b-cancelled' }}">{{ 'active' if c.active else 'inactive' }}</span></td>
+      <td class="right"><form method="post">{{ csrf() }}<input type="hidden" name="action" value="toggle_role"><input type="hidden" name="role_id" value="{{ c.id }}">
+        <button class="btn small sec">{{ 'Deactivate' if c.active else 'Activate' }}</button></form></td></tr>
+    {% else %}<tr><td class="muted">No custom roles.</td></tr>{% endfor %}</table>
+    <form method="post" class="row" style="margin-top:10px">{{ csrf() }}<input type="hidden" name="action" value="new_role">
+      <div><label>Name</label><input name="name" placeholder="e.g. OT nurse" required></div>
+      <div><label>Code</label><input name="code" placeholder="ot_nurse" required></div>
+      <div><label>Based on</label><select name="base_role">{% for r in standard %}<option value="{{ r }}">{{ role_labels.get(r, r) }}</option>{% endfor %}</select></div>
+      <div style="flex:0"><button class="btn sec">Create</button></div></form>
+    <p class="tag">A user keeps their standard role (screens and home page) and gets the custom role's permissions on top. Where the custom role is left on Default, the standard role's permissions apply.</p>
+  </div>
+  <div class="card"><h2>Change history</h2>
+    <table>{% for l in log %}<tr><td class="tag">{{ l.changed_at|dt }}</td><td>{{ l.user.name if l.user }}</td><td>{{ l.role }} · {{ modules.get(l.module, l.module) }}</td>
+      <td>{{ 'Default' if l.old_level is none else levels[l.old_level] }} → <b>{{ 'Default' if l.new_level is none else levels[l.new_level] }}</b></td></tr>
+    {% else %}<tr><td class="muted">No changes yet.</td></tr>{% endfor %}</table>
+  </div>
+</div>
+<style>.perm td, .perm th { padding:6px; } .perm select.set { border-color:var(--teal); background:var(--teal-l); font-weight:600; }</style>
+{% endblock %}

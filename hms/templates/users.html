@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Users and roles</h1>
+<p class="sub">Each role only sees the screens it needs. New users must change their password at first login. Bulk-add staff with Import Excel.</p>
+<div class="card"><h2>Add a user</h2>
+  <form method="post" class="row">{{ csrf() }}
+    <div><label>Role *</label><select name="role">{% for r in ['doctor','nurse','reception','lab','pharmacy','billing','management','admin'] if r in roles %}
+      <option value="{{ r }}" {{ 'selected' if f.get('role', 'doctor') == r }}>{{ role_labels[r] }}</option>{% endfor %}</select></div>
+    <div><label>Full name *</label><input name="name" value="{{ f.get('name','') }}" placeholder="e.g. Dr. A. Rao" required></div>
+    <div><label>Username * (used to log in)</label><input name="username" value="{{ f.get('username','') }}" placeholder="e.g. drrao" required></div>
+    <div><label>Temporary password *</label><input name="password" type="password" required minlength="{{ min_len }}">
+      <div class="tag">At least {{ min_len }} characters, letters and numbers, not the username (e.g. Welcome2026)</div></div>
+    <div><label>Department{% if not depts %} <a href="{{ url_for('admin.master_list', key='departments') }}">add departments</a>{% endif %}</label>
+      <select name="department_id"><option value="">-</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if f.get('department_id') == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>
+    <div><label>Employee ID</label><input name="employee_id" value="{{ f.get('employee_id','') }}"></div>
+    <div><label>Mobile</label><input name="mobile" value="{{ f.get('mobile','') }}"></div>
+    <div><label>Medical / nursing reg. no.</label><input name="registration_no" value="{{ f.get('registration_no','') }}"></div>
+    <div><label>Consultation fee (doctors)</label><input name="consult_fee" type="number" min="0" step="0.01" value="{{ f.get('consult_fee','0') }}"></div>
+    <div style="flex:0"><button class="btn">Add user</button></div>
+  </form>
+</div>
+<div class="card"><table>
+  <tr><th>Username</th><th>Name</th><th>Role</th><th>Department</th><th class="num">Fee</th><th>Last login</th><th>Status</th></tr>
+  {% for u in us %}<tr><td><a href="{{ url_for('admin.user_edit', uid=u.id) }}"><b>{{ u.username }}</b></a></td><td>{{ u.name }}</td><td><span class="badge">{{ role_labels.get(u.role, u.role) }}</span></td>
+    <td>{{ u.department.name if u.department }}</td><td class="num">{{ u.consult_fee|inr if u.consult_fee }}</td><td class="muted">{{ u.last_login|dt }}</td>
+    <td>{% if not u.active %}<span class="badge b-cancelled">inactive</span>{% elif u.locked_until and u.locked_until > now_dt %}<span class="badge b-pending">locked</span>{% else %}<span class="badge b-done">active</span>{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

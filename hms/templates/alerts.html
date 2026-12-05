@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Alerts</h1>
+<p class="sub">Checked automatically, all the time: early-warning scores (NEWS2), critical lab results, overdue doses and missing vitals.</p>
+<div class="card"><h2>Critical lab results waiting for a doctor</h2>
+  <table><tr><th>Patient</th><th>Test</th><th>Result</th><th>Reported</th><th></th></tr>
+  {% for o in critical %}<tr style="background:#fdeff0"><td><b>{{ o.patient.name }}</b><div class="tag">{{ o.patient.uhid }}</div></td><td>{{ o.test.name }}</td>
+    <td><span class="alert">{{ o.result }} {{ o.test.unit }}</span></td><td>{{ (o.result_at or o.reported_at)|dt }}{% if o.status == 'resulted' %}<div class="tag">preliminary</div>{% endif %}</td>
+    <td class="right">{% if me.role in ('doctor','admin') %}<form method="post" action="{{ url_for('ward.acknowledge', oid=o.id) }}">{{ csrf() }}<button class="btn small">I have seen this</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">No critical results waiting.</td></tr>{% endfor %}</table>
+</div>
+<div class="card"><h2>Inpatients needing attention</h2>
+  <table><tr><th>Bed</th><th>Patient</th><th>NEWS2</th><th>Latest vitals</th><th>Overdue doses</th><th>What to do</th><th></th></tr>
+  {% for r in patients %}{% set a = r.a %}
+  <tr{% if r.level == 'high' %} style="background:#fdeff0"{% endif %}>
+    <td><b>{{ a.bed.bed_no }}</b><div class="tag">{{ a.bed.ward }}</div></td>
+    <td><b>{{ a.patient.name }}</b><div class="tag">{{ a.patient.uhid }} · {{ a.doctor.name }}</div></td>
+    <td>{% if r.news is not none %}<span class="badge {{ 'b-cancelled' if r.news >= 5 else ('b-pending' if r.news >= 1 else 'b-done') }}" style="font-size:14px">{{ r.news }}</span>{% else %}<span class="tag">not enough data</span>{% endif %}</td>
+    <td>{% if r.v %}<span class="tag">{{ r.v.taken_at|dt }}</span>{% if r.v.abnormal %}<br><span class="alert">{{ r.v.abnormal }}</span>{% endif %}{% endif %}
+      {% if r.stale %}<br><span class="alert">no vitals in the last 12 hours</span>{% endif %}</td>
+    <td>{% if r.overdue %}<span class="badge b-cancelled">{{ r.overdue }}</span>{% endif %}</td>
+    <td class="tag">{{ r.action }}</td>
+    <td class="right"><a class="btn small" href="{{ url_for('ward.chart', aid=a.id) }}">Open chart</a></td></tr>
+  {% else %}<tr><td colspan="7" class="muted">No inpatient needs attention right now.</td></tr>{% endfor %}</table>
+  <p class="tag">NEWS2 is a screening aid for adults (not validated for children or pregnancy). 5-6 = urgent review; 7 or more = emergency review.</p>
+</div>
+{% endblock %}

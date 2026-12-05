@@ -1,0 +1,17 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Health packages') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Health packages'), photo=stock('checkup')) }}
+<section class="ws-sec"><div class="wrap">{{ p.flashes() }}
+  {% if packages %}
+  <div class="ws-filter">{% for c in cats %}<a href="#cat-{{ loop.index }}">{{ t(c) }}</a>{% endfor %}</div>
+  <form method="get" action="{{ url_for('site.compare') }}">
+  {% for c in cats %}<h2 class="ws-cat" id="cat-{{ loop.index }}">{{ t(c) }}</h2>
+    <div class="ws-packs">{% for k in packages if (k.category or 'General') == c %}{{ p.pack_card(k, compare=True) }}{% endfor %}</div>{% endfor %}
+  <div class="ws-cmpbar"><span>{{ t('Tick 2 or 3 packages, then') }}</span><button class="ws-btn">{{ t('Compare packages') }}</button></div>
+  </form>
+  <p class="muted" style="margin-top:26px;font-size:13px">{{ t('Prices shown are a guide and may change; the bill at the hospital is final.') }}</p>
+  {% else %}<div class="ws-empty">{{ t('Coming soon.') }}</div>{% endif %}
+</div></section>
+{% endblock %}

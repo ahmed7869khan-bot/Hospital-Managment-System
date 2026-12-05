@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ 'My OPD queue' if me.role == 'doctor' else 'OPD queue' }}</h1>
+<p class="sub">Patients checked in today, in token order.</p>
+<div class="card">
+  <table>
+    <tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Vitals</th><th>Status</th><th></th></tr>
+    {% for a, v in entries %}
+    <tr><td class="big">{{ a.token }}</td>
+      <td><b>{{ a.patient.name }}</b><div class="tag">{{ a.patient.uhid }} · {{ a.patient.age }} / {{ a.patient.gender }}</div>{% if a.patient.allergies %}<span class="alert">Allergy: {{ a.patient.allergies }}</span>{% endif %}</td>
+      <td>{{ a.doctor.name }}</td><td>{{ a.reason }}{% if a.mode == 'Video' %} <span class="badge b-in_consult">video</span>{% endif %}</td>
+      <td>{% if v and (v.temp or v.bp) %}{{ v.temp }}°F · BP {{ v.bp }}{% else %}<span class="muted">not yet</span>{% endif %}</td>
+      <td><span class="badge b-{{ a.status }}">{{ a.status.replace('_',' ') }}</span></td>
+      <td class="right">{% if a.mode == 'Video' and me.role in ('doctor','admin') %}<a class="btn small sec" href="{{ a.video_url }}" target="_blank" rel="noopener">Start video call</a>{% endif %}
+        {% if v %}<a class="btn small" href="{{ url_for('opd.visit', vid=v.id) }}">{{ 'Open' if me.role == 'doctor' else 'Vitals' }}</a>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">Nobody is waiting right now.</td></tr>{% endfor %}
+  </table>
+</div>
+{% if rounds %}
+<div class="card"><h2>My inpatients · ward round</h2>
+  <table><tr><th>Bed</th><th>Patient</th><th>Admitted</th><th>Reason</th><th></th></tr>
+  {% for r in rounds %}<tr><td>{{ r.bed.bed_no }}<div class="tag">{{ r.bed.ward }}</div></td><td><b>{{ r.patient.name }}</b><div class="tag">{{ r.patient.uhid }}</div></td><td>{{ r.admitted_at|dt }}</td><td>{{ r.reason }}</td>
+    <td class="right"><a class="btn small" href="{{ url_for('ward.chart', aid=r.id) }}">Open chart</a> <form method="post" action="{{ url_for('opd.ward_round', adm_id=r.id) }}" style="display:inline">{{ csrf() }}<button class="btn small sec">Start round note</button></form></td></tr>{% endfor %}
+  </table></div>
+{% endif %}
+{% endblock %}

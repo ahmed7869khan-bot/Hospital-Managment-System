@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Goods received</h1>
+<p class="sub">Record each supplier delivery with batch, expiry, quantity and MRP. Stock goes up when the receipt is posted.</p>
+{% include "_pharmacy_tabs.html" %}
+{% if me.role in ('pharmacy','admin') %}
+<div class="grid g2">
+  <div class="card"><h2>Receive against a purchase order</h2>
+    <table>{% for p in open_pos %}<tr><td><b>{{ p.number }}</b> · {{ p.supplier.name }}</td><td><span class="badge">{{ p.status }}</span></td>
+      <td class="right"><a class="btn small" href="{{ url_for('pharmacy.grn_new', po_id=p.id) }}">Receive</a></td></tr>
+    {% else %}<tr><td class="muted">No open purchase orders.</td></tr>{% endfor %}</table></div>
+  <div class="card"><h2>Receive without an order</h2>
+    <form method="get" action="{{ url_for('pharmacy.grn_new') }}" class="row">
+      <div><label>Supplier</label><select name="supplier_id">{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+      <div style="flex:0 0 auto"><button class="btn sec">Start</button></div></form></div>
+</div>{% endif %}
+<div class="card"><table>
+  <tr><th>GRN</th><th>Supplier</th><th>Invoice</th><th>PO</th><th>Received</th><th class="num">Lines</th><th class="num">Value (incl. GST)</th></tr>
+  {% for r in grns %}<tr><td><a href="{{ url_for('pharmacy.grn', gid=r.id) }}"><b>{{ r.number }}</b></a></td><td>{{ r.supplier.name }}</td>
+    <td>{{ r.invoice_no }}<div class="tag">{{ r.invoice_date|d }}</div></td><td>{{ r.po.number if r.po }}</td><td>{{ r.received_at|dt }}<div class="tag">{{ r.receiver.name if r.receiver }}</div></td>
+    <td class="num">{{ r.lines|length }}</td><td class="num">{{ r.total|inr }}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Nothing received yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

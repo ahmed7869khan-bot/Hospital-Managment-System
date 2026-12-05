@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Online requests</h1>
+<p class="sub">Booking requests and messages from the public website. Call the person, then book or reject. Booking creates the patient (if new) and the appointment.</p>
+
+<div class="card"><h2>New booking requests ({{ reqs|length }})</h2>
+{% if reqs %}<table><tr><th>Received</th><th>Name / mobile</th><th>Wants</th><th>Message</th><th>Book</th><th>Reject</th></tr>
+{% for r in reqs %}<tr>
+  <td>{{ r.created_at|dt }}</td>
+  <td><b>{{ r.name }}</b><br><a href="tel:{{ r.mobile }}">{{ r.mobile }}</a>{% if r.email %}<br><span class="tag">{{ r.email }}</span>{% endif %}</td>
+  <td>{{ r.doctor.name if r.doctor else 'Any doctor' }}<br><span class="tag">{{ r.department.name if r.department else 'Any specialty' }}{% if r.preferred_date %} · {{ r.preferred_date|d }}{% endif %}</span>
+    {% if r.preferred_time %}<br><span class="badge b-booked" title="This slot is held for the person until you book or reject">slot {{ r.preferred_time }} held</span>{% endif %}</td>
+  <td style="max-width:220px">{% if r.package %}<b>{{ r.package.name }}</b><br>{% endif %}{{ r.message }}{% if r.source %}<br><span class="tag">Heard via: {{ r.source }}</span>{% endif %}</td>
+  <td><form method="post" action="{{ url_for('inbox.confirm', rid=r.id) }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center" data-slots="{{ url_for('opd.appointment_slots') }}" data-request="{{ r.id }}">{{ csrf() }}
+    <select name="doctor_id" style="width:auto">{% for d in doctors %}<option value="{{ d.id }}" {{ 'selected' if r.doctor_id == d.id or (not r.doctor_id and r.department_id and d.department_id == r.department_id and loop.first) }}>{{ d.name }}</option>{% endfor %}</select>
+    <input type="date" name="date" style="width:auto" min="{{ today.isoformat() }}" value="{{ (r.preferred_date if r.preferred_date and r.preferred_date >= today else today).isoformat() }}">
+    <input type="time" name="time" style="width:auto" value="{{ r.preferred_time or '10:00' }}" step="300">
+    <button class="btn small">Book</button></form></td>
+  <td><form method="post" action="{{ url_for('inbox.reject', rid=r.id) }}" style="display:flex;gap:6px">{{ csrf() }}<input name="note" placeholder="Reason" style="width:120px"><button class="btn sec small">Reject</button></form></td>
+</tr>{% endfor %}</table>
+{% if not doctors %}<p class="alert">No doctor accounts yet. Add doctors in Users before booking.</p>{% endif %}
+<script src="{{ url_for('static', filename='slots.js') }}" defer></script>
+{% else %}<p class="muted">No new requests.</p>{% endif %}
+</div>
+
+<div class="card"><h2>Messages (contact form)</h2>
+{% if enquiries %}<table><tr><th>Received</th><th>Name / mobile</th><th>Message</th><th></th></tr>
+{% for e in enquiries %}<tr><td>{{ e.created_at|dt }}</td><td><b>{{ e.name }}</b><br><a href="tel:{{ e.mobile }}">{{ e.mobile }}</a></td><td>{{ e.message }}</td>
+  <td>{% if e.status == 'new' %}<form method="post" action="{{ url_for('inbox.mark_done', kind='enquiry', eid=e.id) }}">{{ csrf() }}<button class="btn sec small">Mark done</button></form>{% else %}<span class="badge b-done">done</span>{% endif %}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No messages.</p>{% endif %}
+</div>
+
+{% if home %}<div class="card"><h2>Home service requests</h2>
+<table><tr><th>Received</th><th>Service</th><th>Name / mobile</th><th>Address</th><th>When</th><th>Details</th><th></th></tr>
+{% for x in home %}<tr><td>{{ x.created_at|dt }}</td><td><b>{{ home_labels.get(x.kind, x.kind) }}</b></td>
+  <td><b>{{ x.name }}</b><br><a href="tel:{{ x.mobile }}">{{ x.mobile }}</a>{% if x.uhid %}<br><span class="muted">{{ x.uhid }}</span>{% endif %}</td>
+  <td>{{ x.address }}{% if x.pincode %} - {{ x.pincode }}{% endif %}</td>
+  <td>{{ x.preferred_date.strftime('%d %b') if x.preferred_date else '-' }}{% if x.preferred_time %}<br>{{ x.preferred_time }}{% endif %}</td>
+  <td>{{ x.details }}</td>
+  <td>{% if x.status == 'new' %}<form method="post" action="{{ url_for('inbox.mark_done', kind='home', eid=x.id) }}">{{ csrf() }}<button class="btn sec small">Mark done</button></form>{% else %}<span class="badge b-done">done</span>{% endif %}</td></tr>{% endfor %}</table>
+</div>{% endif %}
+
+<div class="card"><h2>Referrals from doctors</h2>
+{% if referrals %}<table><tr><th>Received</th><th>Referring doctor</th><th>Patient</th><th>To / how soon</th><th>Reason</th><th></th></tr>
+{% for x in referrals %}<tr><td>{{ x.created_at|dt }}</td>
+  <td><b>{{ x.doctor_name }}</b><br><a href="tel:{{ x.doctor_mobile }}">{{ x.doctor_mobile }}</a>{% if x.facility %}<br><span class="tag">{{ x.facility }}</span>{% endif %}</td>
+  <td><b>{{ x.patient_name }}</b><br><a href="tel:{{ x.patient_mobile }}">{{ x.patient_mobile }}</a></td>
+  <td>{{ x.department.name if x.department else 'Any specialty' }}<br><span class="badge {{ 'b-cancelled' if x.timeframe == 'Within 24 hours' else 'b-pending' if x.timeframe == 'Within 3 days' else '' }}">{{ x.timeframe }}</span></td>
+  <td style="max-width:240px">{{ x.reason }}</td>
+  <td>{% if x.status == 'new' %}<form method="post" action="{{ url_for('inbox.mark_done', kind='referral', eid=x.id) }}">{{ csrf() }}<button class="btn sec small">Mark done</button></form>{% else %}<span class="badge b-done">done</span>{% endif %}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No referrals.</p>{% endif %}
+</div>
+
+<div class="card"><h2>Job applications</h2>
+{% if applications %}<table><tr><th>Received</th><th>Name / mobile</th><th>Position</th><th>Qualification</th><th>About</th><th></th></tr>
+{% for x in applications %}<tr><td>{{ x.created_at|dt }}</td><td><b>{{ x.name }}</b><br><a href="tel:{{ x.mobile }}">{{ x.mobile }}</a>{% if x.email %}<br><span class="tag">{{ x.email }}</span>{% endif %}</td>
+  <td>{{ x.opening.title if x.opening else 'General' }}</td><td>{{ x.qualification }}{% if x.experience_years %}<br><span class="tag">{{ x.experience_years }} years</span>{% endif %}</td>
+  <td style="max-width:240px">{{ x.message }}</td>
+  <td>{% if x.status == 'new' %}<form method="post" action="{{ url_for('inbox.mark_done', kind='application', eid=x.id) }}">{{ csrf() }}<button class="btn sec small">Mark done</button></form>{% else %}<span class="badge b-done">done</span>{% endif %}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No applications.</p>{% endif %}
+</div>
+
+<div class="card"><h2>Handled recently</h2>
+{% if done %}<table><tr><th>Received</th><th>Name</th><th>Result</th><th>Note</th></tr>
+{% for r in done %}<tr><td>{{ r.created_at|dt }}</td><td>{{ r.name }} · {{ r.mobile }}</td><td><span class="badge b-{{ 'done' if r.status == 'booked' else 'cancelled' }}">{{ r.status }}</span></td><td>{{ r.note }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Nothing yet.</p>{% endif %}
+</div>
+{% endblock %}

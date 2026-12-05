@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Pharmacy</h1>
+<p class="sub">Prescriptions arrive from doctors instantly. Dispensing takes the earliest-expiring batch first, never expired stock, and bills each batch at its MRP.</p>
+{% include "_pharmacy_tabs.html" %}
+<div class="card"><h2>To dispense</h2>
+  <table>
+    <tr><th>Patient</th><th>Medicine</th><th>Directions</th><th class="num">Qty</th><th class="num">Usable stock</th><th></th></tr>
+    {% for r in pending %}
+    <tr><td><b>{{ r.patient.name }}</b><div class="tag">{{ r.patient.uhid }} · {{ r.visit.doctor.name }}{% if r.visit.admission_id %} · inpatient{% endif %}</div>{% if r.patient.allergies %}<span class="alert">Allergy: {{ r.patient.allergies }}</span>{% endif %}</td>
+      <td><a href="{{ url_for('pharmacy.item', iid=r.item_id) }}">{{ r.item.label }}</a><div class="tag">{{ r.item.brand }}{% if r.item.schedule %} · Schedule {{ r.item.schedule }}{% endif %}</div></td>
+      <td>{{ r.dose }} · {{ r.frequency }}{% if r.days %} · {{ r.days }} days{% endif %}</td><td class="num">{{ r.qty }}</td>
+      <td class="num">{% if usable[r.item_id] < r.qty %}<span class="alert">{{ usable[r.item_id] }}</span>{% else %}{{ usable[r.item_id] }}{% endif %}</td>
+      <td class="right"><form method="post" action="{{ url_for('pharmacy.dispense', rid=r.id) }}" style="display:inline">{{ csrf() }}<button class="btn small">Dispense</button></form>
+        <form method="post" action="{{ url_for('pharmacy.cancel', rid=r.id) }}" style="display:inline" onsubmit="return confirm('Cancel this prescription line?')">{{ csrf() }}<button class="btn small sec">Cancel</button></form></td></tr>
+    {% else %}<tr><td colspan="6" class="muted">Nothing waiting.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

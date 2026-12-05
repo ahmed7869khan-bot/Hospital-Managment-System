@@ -1,0 +1,29 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Contact us') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Contact us')) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-two">
+  <div class="ws-box">{{ p.flashes() }}
+    <form method="post" class="ws-form">{{ csrf() }}
+      <h3>{{ t('Send us a message') }}</h3>
+      <div class="hp-field" aria-hidden="true"><label>Website</label><input name="website" tabindex="-1" autocomplete="off"></div>
+      <div class="g2"><div><label>{{ t('Your name') }} *</label><input name="name" required maxlength="120" value="{{ f.get('name', '') }}"></div>
+        <div><label>{{ t('Mobile number') }} *</label><input name="mobile" required maxlength="20" inputmode="tel" value="{{ f.get('mobile', '') }}"></div></div>
+      <label>{{ t('Your message') }} *</label><textarea name="message" required maxlength="1000" style="min-height:120px">{{ f.get('message', '') }}</textarea>
+      <button class="ws-btn">{{ t('Send') }} <svg class="i"><use href="#i-arrow"/></svg></button>
+    </form>
+  </div>
+  <aside class="ws-side">
+    <div class="ws-box dark"><h2>{{ hospital_name }}</h2>
+      {% if s.address %}<p>{{ s.address }}</p>{% endif %}
+      {% if s.phone %}<p>{{ t('Phone') }}: <a style="color:#fff;font-weight:700" href="tel:{{ s.phone }}">{{ s.phone }}</a></p>{% endif %}
+      {% if s.emergency %}<p>{{ t('Emergency 24 x 7') }}: <a style="color:#fff;font-weight:700" href="tel:{{ s.emergency }}">{{ s.emergency }}</a></p>{% endif %}
+      {% if s.ambulance %}<p>{{ t('Ambulance') }}: <a style="color:#fff;font-weight:700" href="tel:{{ s.ambulance }}">{{ s.ambulance }}</a></p>{% endif %}
+      {% if s.email %}<p>{{ s.email }}</p>{% endif %}
+      {% if s.whatsapp %}<a class="ws-btn wa" href="https://wa.me/{{ s.whatsapp }}" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>{{ t('WhatsApp') }}</a>{% endif %}</div>
+    <div class="ws-box"><h2>{{ t('Open hours') }}</h2>{{ p.hours_table(s.hours) }}
+      {% if s.map_link %}<a class="ws-map" href="{{ s.map_link }}" target="_blank" rel="noopener"><span><svg class="i" style="width:34px;height:34px"><use href="#i-pin"/></svg><br>{{ t('Open in Google Maps') }}</span></a>{% endif %}</div>
+  </aside>
+</div></div></section>
+{% endblock %}

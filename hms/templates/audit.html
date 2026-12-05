@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Audit log</h1>
+<p class="sub">Who did what, and when, including who opened which patient record. Latest 300 entries matching the filter.</p>
+<div class="card"><form method="get" class="inline">
+  <input name="user" value="{{ args.get('user','') }}" placeholder="Username" style="width:180px">
+  <input name="action" value="{{ args.get('action','') }}" placeholder="Action (e.g. view, payment)" style="width:240px">
+  <button class="btn sec">Filter</button></form></div>
+<div class="card"><table>
+  <tr><th>When</th><th>Who</th><th>Role</th><th>Action</th><th>Record</th><th>Detail</th><th>Computer</th></tr>
+  {% for l in log %}<tr><td>{{ l.at|dt }}</td><td>{{ l.user.name if l.user else 'system' }}</td><td>{{ l.user.role if l.user }}</td><td>{{ l.action }}</td>
+    <td>{{ l.entity }}{% if l.entity_id %} #{{ l.entity_id }}{% endif %}</td><td class="muted">{{ l.detail }}</td><td class="muted">{{ l.ip }}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Nothing logged.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+{% set clin = me.role in ('doctor','nurse','admin') %}
+<h1>Vaccination card · {{ p.name }}</h1>
+<p class="sub"><a href="{{ url_for('patients.detail', pid=p.id) }}">← Patient</a> · {{ p.uhid }} · born {{ p.dob|d if p.dob else 'date of birth not recorded' }}
+  · <a class="btn small sec" href="{{ url_for('cards.vaccines_print', pid=p.id) }}" target="_blank">Print card</a></p>
+{% if not p.dob %}<div class="warn-box">Record the date of birth (Edit details) to see which vaccines are due.</div>{% endif %}
+{% set overdue = rows|selectattr('3', 'equalto', 'overdue')|list %}{% set due = rows|selectattr('3', 'equalto', 'due')|list %}
+{% if overdue %}<div class="alert" style="display:block;margin-bottom:12px">Overdue: {{ overdue|map(attribute='0.name')|join(', ') }}</div>{% endif %}
+{% if due %}<div class="warn-box">Due now: {{ due|map(attribute='0.name')|join(', ') }}</div>{% endif %}
+<div class="card"><table>
+  <tr><th>Age</th><th>Vaccine</th><th>Due date</th><th>Status</th><th>Given</th>{% if clin %}<th></th>{% endif %}</tr>
+  {% for vac, rec, due_on, state in rows %}<tr>
+    <td>{{ vac.stage }}</td><td><b>{{ vac.name }}</b></td><td>{{ due_on|d if due_on else '-' }}</td>
+    <td><span class="badge {{ {'given':'b-done','overdue':'b-cancelled','due':'b-pending','upcoming':'b-booked'}.get(state, '') }}">{{ state }}</span></td>
+    <td>{% if rec %}{{ rec.given_on|d }}{% if rec.batch_no %} · batch {{ rec.batch_no }}{% endif %}{% if rec.site %} · {{ rec.site }}{% endif %}<div class="tag">{{ rec.nurse.name if rec.nurse }}</div>{% endif %}</td>
+    {% if clin %}<td class="right">{% if rec %}<form method="post" class="inline" onsubmit="return confirm('Remove this entry?')">{{ csrf() }}<input type="hidden" name="action" value="remove"><input type="hidden" name="vaccine_id" value="{{ vac.id }}"><button class="btn small sec">Remove</button></form>
+      {% else %}<form method="post" class="inline">{{ csrf() }}<input type="hidden" name="vaccine_id" value="{{ vac.id }}">
+        <input type="date" name="given_on" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" style="width:auto">
+        <input name="batch_no" placeholder="Batch" style="width:90px"><input name="site" placeholder="Site" style="width:90px">
+        <button class="btn small">Given</button></form>{% endif %}</td>{% endif %}</tr>{% endfor %}
+</table>
+<p class="tag">Schedule: India UIP starter list - your paediatrician can adjust it in Master data > Vaccines.</p></div>
+{% endblock %}

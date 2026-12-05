@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Lab and imaging worklist</h1>
+<p class="sub">Collect → enter result → sign-off by the pathologist / radiologist. Only signed-off reports print.
+  {% if signatory %}<b>You can sign off reports.</b>{% endif %}</p>
+{% set can_lab = me.role in ('lab', 'admin') %}
+
+<div class="card"><h2>1. To collect ({{ to_collect|length }})</h2>
+  <table><tr><th>Order</th><th>Patient</th><th>Test</th><th>Sample</th><th></th></tr>
+  {% for o in to_collect %}<tr><td>#{{ o.id }}<div class="tag">{{ o.ordered_at|dt }}</div></td>
+    <td><b>{{ o.patient.name }}</b><div class="tag">{{ o.patient.uhid }} · {{ o.visit.doctor.name }}</div></td>
+    <td>{{ o.test.name }}<div class="tag">{{ o.test.category }}</div>{% if o.rejected_reason %}<div class="alert" style="font-size:12px">Re-collect: last sample {{ o.rejected_reason|lower }}</div>{% endif %}</td>
+    <td>{{ o.test.sample }}</td>
+    <td class="right">{% if can_lab %}<form method="post" action="{{ url_for('lab.collect', oid=o.id) }}">{{ csrf() }}<button class="btn small sec">{{ 'Patient seen' if o.test.category == 'Radiology' else 'Sample collected' }}</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Nothing to collect.</td></tr>{% endfor %}</table>
+</div>
+
+<div class="card"><h2>2. Enter results ({{ to_enter|length }})</h2>
+  <table><tr><th>Sample no.</th><th>Patient</th><th>Test</th><th>Normal range</th><th>Result</th></tr>
+  {% for o in to_enter %}<tr><td><b class="code">{{ o.sample_no or '-' }}</b><div class="tag">{{ o.collected_at|dt }}</div></td>
+    <td><b>{{ o.patient.name }}</b><div class="tag">{{ o.patient.uhid }} · {{ o.patient.age }}/{{ o.patient.gender }}</div></td>
+    <td>{{ o.test.name }}{% if o.verify_note %}<div class="alert" style="font-size:12px">Sent back: {{ o.verify_note }}</div>{% endif %}</td>
+    <td>{{ o.test.normal_range }} {{ o.test.unit }}</td>
+    <td>{% if can_lab %}
+      <form method="post" action="{{ url_for('lab.report', oid=o.id) }}" class="inline">{{ csrf() }}
+        {% if o.test.category == 'Radiology' or o.test.normal_range|length > 25 %}<textarea name="result" placeholder="Findings / impression" style="width:260px;min-height:50px" required>{{ o.result }}</textarea>
+        {% else %}<input name="result" placeholder="Result" style="width:150px" value="{{ o.result }}" required>{% endif %}
+        <select name="flag"><option value="auto">Auto (from range)</option><option value="">Normal</option><option>High</option><option>Low</option><option>Critical</option></select>
+        <button class="btn small">Save</button>
+        {% if signatory %}<button class="btn small sec" name="sign" value="1">Save and sign off</button>{% endif %}
+      </form>
+      <form method="post" action="{{ url_for('lab.reject', oid=o.id) }}" class="inline" style="margin-top:6px">{{ csrf() }}
+        <select name="reason" style="width:auto"><option value="">Reject sample...</option>{% for r in reasons %}<option>{{ r }}</option>{% endfor %}</select>
+        <button class="btn small sec">Reject</button></form>
+    {% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Nothing waiting.</td></tr>{% endfor %}</table>
+</div>
+
+<div class="card"><h2>3. Waiting for sign-off ({{ to_sign|length }})</h2>
+  <table><tr><th>Sample no.</th><th>Patient</th><th>Test</th><th>Result</th><th>Entered</th><th></th></tr>
+  {% for o in to_sign %}<tr><td class="code">{{ o.sample_no }}</td><td><b>{{ o.patient.name }}</b><div class="tag">{{ o.patient.uhid }} · {{ o.patient.age }}/{{ o.patient.gender }}</div></td>
+    <td>{{ o.test.name }}<div class="tag">{{ o.test.normal_range }} {{ o.test.unit }}</div></td>
+    <td class="pre"><b>{{ o.result }}</b> {{ o.test.unit }} {% if o.flag %}<span class="alert">{{ o.flag }}</span>{% endif %}</td>
+    <td class="muted">{{ o.entered_by_user.name if o.entered_by_user }}<div class="tag">{{ o.result_at|dt }}</div></td>
+    <td class="right">{% if signatory %}
+      <form method="post" action="{{ url_for('lab.sign', oid=o.id) }}" class="inline">{{ csrf() }}
+        <input name="note" placeholder="Comment (optional / reason if sending back)" style="width:200px">
+        <button class="btn small" name="action" value="sign">Sign off</button>
+        <button class="btn small sec" name="action" value="back">Send back</button></form>
+      {% else %}<span class="tag">waiting for pathologist</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Nothing waiting for sign-off.</td></tr>{% endfor %}</table>
+</div>
+
+<div class="card"><h2>4. Signed off (latest 20)</h2>
+  <table><tr><th>Patient</th><th>Test</th><th>Result</th><th>Signed off</th><th></th></tr>
+  {% for o in done %}<tr><td>{{ o.patient.name }} <span class="tag">{{ o.patient.uhid }}</span></td><td>{{ o.test.name }}</td>
+    <td class="pre">{{ o.result }} {{ o.test.unit }} {% if o.flag %}<span class="alert">{{ o.flag }}</span>{% endif %}{% if o.amended_at %} <span class="badge b-pending">amended</span>{% endif %}</td>
+    <td class="muted">{{ o.signed_by_user.name if o.signed_by_user }}<div class="tag">{{ o.reported_at|dt }}</div></td>
+    <td class="right"><a class="btn small sec" href="{{ url_for('print.lab_report', vid=o.visit_id, order=o.id) }}" target="_blank">Print</a>
+      <a class="btn small sec" href="{{ url_for('print.lab_report', vid=o.visit_id) }}" target="_blank">All for visit</a>
+      {% if me.role == 'doctor' and o.flag %}<a class="btn small sec" href="{{ url_for('lab.explain', oid=o.id) }}">AI explain</a>{% endif %}
+      {% if signatory %}<details style="display:inline-block;text-align:left"><summary class="btn small sec">Amend</summary>
+        <form method="post" action="{{ url_for('lab.amend', oid=o.id) }}" style="margin-top:6px">{{ csrf() }}
+          <input name="result" value="{{ o.result }}" required> <select name="flag"><option value="" {{ 'selected' if not o.flag }}>Normal</option>{% for f in ['High','Low','Critical'] %}<option {{ 'selected' if o.flag == f }}>{{ f }}</option>{% endfor %}</select>
+          <input name="reason" placeholder="Reason for the change" required minlength="5">
+          <button class="btn small red">Save amendment</button></form></details>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Nothing signed off yet.</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

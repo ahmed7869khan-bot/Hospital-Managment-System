@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Go-live checklist</h1>
+<p class="sub">Everything that should be ready before real patients are registered. <b>{{ done }} of {{ total }}</b> done.
+  Full steps: <span class="code">docs/GO_LIVE.md</span>.</p>
+<div class="hbar" style="margin-bottom:18px"><i style="width:{{ (100 * done / total)|round|int }}%"></i></div>
+<div class="grid g2">
+  <div>
+  {% for group, items in groups.items() %}<div class="card"><h2>{{ group }}</h2>
+    <table>{% for x in items %}<tr><td style="width:30px">{% if x.ok %}<span class="badge b-done">✓</span>{% elif x.ok is none %}<span class="badge b-pending">?</span>{% else %}<span class="badge b-cancelled">✗</span>{% endif %}</td>
+      <td>{{ x.item }}{% if not x.ok %}<div class="tag">{{ x.fix }}</div>{% endif %}</td></tr>{% endfor %}</table></div>{% endfor %}
+  </div>
+  <div>
+    <div class="card"><h2>Backup restore drill</h2>
+      <p>Restores the newest backup into a temporary copy, checks it is complete and that the app starts on it. The live database is never touched. Do it before go-live and then every month.</p>
+      <form method="post">{{ csrf() }}<input type="hidden" name="action" value="drill"><button class="btn">Run restore drill now</button></form>
+      {% if drill %}<p style="margin-top:12px">Last drill {{ drill.at.replace('T',' ') }}: {% if drill.ok %}<span class="badge b-done">passed</span>{% else %}<span class="badge b-cancelled">FAILED</span>{% endif %}</p>
+        <table>{% for s in drill.steps %}<tr><td>{{ '✓' if s.ok else '✗' }}</td><td>{{ s.step }}<div class="tag">{{ s.detail }}</div></td></tr>{% endfor %}</table>{% endif %}
+    </div>
+    <div class="card"><h2>People and paperwork</h2>
+      <form method="post">{{ csrf() }}<input type="hidden" name="action" value="manual">
+        {% for key, label in [('golive_training','Staff trained on their role (Help page, one session per department)'),
+                              ('golive_urdu','Urdu website text checked by an Urdu speaker'),
+                              ('golive_prices','Website package prices, insurers and doctors checked'),
+                              ('golive_dpdp','Privacy policy reviewed (DPDP Act 2023) and patient consent forms printed'),
+                              ('golive_dr','Plan for a power cut / server failure written and shared (paper forms, UPS, who to call)')] %}
+        <label class="check"><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if manual[key] }}> <span>{{ label }}</span></label>{% endfor %}
+        <label class="check"><input type="checkbox" name="ai_off" value="1" {{ 'checked' if ai_off }}> <span>We decided to keep the AI assistant off for now</span></label>
+        <button class="btn sec small" style="margin-top:8px">Save</button></form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+{% set clin = me.role in ('doctor','nurse','admin') %}
+<h1>Antenatal care · {{ p.name }}</h1>
+<p class="sub"><a href="{{ url_for('patients.detail', pid=p.id) }}">← Patient</a> · {{ p.uhid }} · {{ p.age }} yrs</p>
+{% for pr in pregs %}<div class="card"><h2>Pregnancy · LMP {{ pr.lmp|d }} · EDD <b>{{ pr.edd|d }}</b>
+  <span class="badge {{ 'b-done' if pr.status == 'active' else 'b-booked' }}">{{ pr.status }}</span>
+  <a class="btn small sec" href="{{ url_for('cards.anc_print', prid=pr.id) }}" target="_blank">Print ANC card</a></h2>
+  <p>G{{ pr.gravida }} P{{ pr.para }} L{{ pr.living }} A{{ pr.abortions }}{% if pr.blood_group %} · blood group {{ pr.blood_group }}{% endif %}
+    {% if pr.status == 'active' %} · today <b>{{ ga(pr.lmp, today) }}</b> weeks{% endif %}{% if pr.risk_factors %} · <span class="alert">Risk: {{ pr.risk_factors }}</span>{% endif %}
+    {% if pr.outcome %}<br>Outcome: {{ pr.outcome }}{% endif %}</p>
+  <table><tr><th>Date</th><th>Weeks</th><th>Weight</th><th>BP</th><th>Hb</th><th>Urine alb / sugar</th><th>Fundal ht</th><th>FHR</th><th>Td / IFA / Ca</th><th>Notes</th><th>Next</th></tr>
+  {% for v in pr.visits %}<tr><td>{{ v.visit_date|d }}</td><td>{{ ga(pr.lmp, v.visit_date) }}</td><td>{{ v.weight or '' }}</td>
+    <td>{% if v.bp_sys %}{{ v.bp_sys }}/{{ v.bp_dia }}{% endif %}</td><td>{{ v.hb or '' }}</td><td>{{ v.urine_albumin }} / {{ v.urine_sugar }}</td>
+    <td>{{ v.fundal_height or '' }}</td><td>{{ v.fhr or '' }}</td><td>{{ v.td_dose }}{% if v.ifa_tablets %} · IFA {{ v.ifa_tablets }}{% endif %}{% if v.calcium_tablets %} · Ca {{ v.calcium_tablets }}{% endif %}</td>
+    <td>{{ v.notes }}{% if v.flags %}<div class="alert">{{ v.flags }}</div>{% endif %}</td><td>{{ v.next_visit|d if v.next_visit }}</td></tr>
+  {% else %}<tr><td colspan="11" class="muted">No visits yet.</td></tr>{% endfor %}</table>
+  {% if pr.status == 'active' and clin %}
+  <details style="margin-top:10px" open><summary class="btn small sec">Add ANC visit</summary>
+  <form method="post" action="{{ url_for('cards.anc_visit', prid=pr.id) }}" style="margin-top:8px">{{ csrf() }}
+    <div class="row"><div><label>Date</label><input type="date" name="visit_date" value="{{ today.isoformat() }}"></div>
+      <div><label>Weight (kg)</label><input name="weight" type="number" step="0.1"></div>
+      <div><label>BP systolic</label><input name="bp_sys" type="number"></div><div><label>BP diastolic</label><input name="bp_dia" type="number"></div>
+      <div><label>Hb (g/dL)</label><input name="hb" type="number" step="0.1"></div></div>
+    <div class="row"><div><label>Urine albumin</label><input name="urine_albumin" placeholder="nil / + / ++"></div><div><label>Urine sugar</label><input name="urine_sugar" placeholder="nil / +"></div>
+      <div><label>Fundal height (cm)</label><input name="fundal_height" type="number"></div><div><label>Fetal heart rate</label><input name="fhr" type="number"></div>
+      <div><label>Presentation</label><input name="presentation" placeholder="cephalic / breech"></div></div>
+    <div class="row"><div><label>Td dose</label><select name="td_dose"><option value=""></option><option>Td-1</option><option>Td-2</option><option>Td booster</option></select></div>
+      <div><label>IFA tablets given</label><input name="ifa_tablets" type="number"></div><div><label>Calcium tablets given</label><input name="calcium_tablets" type="number"></div>
+      <div><label>Next visit</label><input type="date" name="next_visit"></div></div>
+    <label>Notes</label><input name="notes" maxlength="500">
+    <p><button class="btn small">Save visit</button> <span class="tag">High BP, anaemia, urine sugar / albumin and abnormal fetal heart rate are flagged automatically.</span></p></form></details>
+  <form method="post" action="{{ url_for('cards.anc_close', prid=pr.id) }}" class="row" style="margin-top:8px;align-items:flex-end">{{ csrf() }}
+    <div style="max-width:160px"><label>Close record</label><select name="status"><option value="delivered">Delivered</option><option value="ended">Ended (other)</option></select></div>
+    <div><label>Outcome</label><input name="outcome" placeholder="e.g. Normal delivery 02-03-2027, live female 3.0 kg"></div>
+    <div style="flex:0"><button class="btn small sec">Close</button></div></form>{% endif %}
+</div>{% endfor %}
+{% if clin and not (pregs and pregs[0].status == 'active') %}<div class="card"><h2>Register a pregnancy</h2>
+  <form method="post" class="row" style="align-items:flex-end">{{ csrf() }}
+    <div><label>LMP (first day of last period)</label><input type="date" name="lmp" required max="{{ today.isoformat() }}"></div>
+    <div><label>EDD from scan (optional)</label><input type="date" name="edd"></div>
+    <div style="max-width:80px"><label>G</label><input name="gravida" type="number" value="1" min="1"></div><div style="max-width:80px"><label>P</label><input name="para" type="number" value="0" min="0"></div>
+    <div style="max-width:80px"><label>L</label><input name="living" type="number" value="0" min="0"></div><div style="max-width:80px"><label>A</label><input name="abortions" type="number" value="0" min="0"></div>
+    <div style="max-width:110px"><label>Blood group</label><input name="blood_group" value="{{ p.blood_group or '' }}"></div>
+    <div><label>Risk factors</label><input name="risk_factors" placeholder="e.g. previous LSCS, twins, diabetes"></div>
+    <div style="flex:0"><button class="btn small">Register</button></div></form>
+  <p class="tag">EDD is LMP + 280 days unless an early scan date is entered.</p></div>{% endif %}
+{% endblock %}

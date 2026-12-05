@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+{% set editor = me.role in ('doctor','admin') %}
+<div class="card pt">
+  <div><div class="name">{{ p.name }} <span class="tag">{{ p.code }}</span></div>
+    <div class="muted">Used in {{ p.setting }} · triggers on: {{ p.keyword_list|join(', ') }}</div></div>
+  <span class="badge {{ {'approved':'b-done','draft':'b-pending','retired':'b-cancelled'}[p.status] }}">{{ p.status }}</span>
+  {% if p.approved_at %}<span class="tag">approved by {{ p.approver.name }} · {{ p.approved_at|dt }}</span>{% endif %}
+  {% if me.role == 'admin' %}
+  <form method="post" action="{{ url_for('protocols.set_status', pid=p.id) }}" style="display:inline">{{ csrf() }}
+    {% if p.status != 'approved' %}<button class="btn small" name="status" value="approved" onclick="return confirm('Approve this protocol for use by all doctors? Make sure a senior doctor has checked every dose.')">Approve</button>{% endif %}
+    {% if p.status != 'retired' %}<button class="btn small sec" name="status" value="retired">Retire</button>{% endif %}
+  </form>{% endif %}
+</div>
+<p class="sub"><a href="{{ url_for('protocols.index') }}">← All protocols</a>{% if editor %} · Any change sends an approved protocol back to draft until the admin approves it again.{% endif %}</p>
+<div class="grid g2">
+  <div class="card"><h2>Details and guidance</h2>
+    <form method="post">{{ csrf() }}
+      <label>Disease / condition</label><input name="name" value="{{ p.name }}" {{ '' if editor else 'disabled' }}>
+      <div class="row">
+        <div><label>Trigger words (comma-separated)</label><input name="keywords" value="{{ p.keywords }}" {{ '' if editor else 'disabled' }}></div>
+        <div style="max-width:140px"><label>Used in</label><select name="setting" {{ '' if editor else 'disabled' }}>{% for s in ['Both','OPD','IPD'] %}<option {{ 'selected' if p.setting == s }}>{{ s }}</option>{% endfor %}</select></div>
+      </div>
+      <label>Guidance shown to the doctor and nurse: nursing care, diet, warning signs, when to admit or refer</label>
+      <textarea name="guidance" style="min-height:160px" {{ '' if editor else 'disabled' }}>{{ p.guidance }}</textarea>
+      {% if editor %}<p><button class="btn small">Save</button></p>{% endif %}
+    </form>
+  </div>
+  <div class="card"><h2>Tests and medicines</h2>
+    <table>{% for line in p.items %}<tr>
+      <td>{% if line.kind == 'test' %}<span class="badge">test</span> <b>{{ line.test.name }}</b>
+          {% else %}<span class="badge b-open">medicine</span> <b>{{ line.item.label }}</b><div class="tag">{{ line.dose }} · {{ line.route }} · {{ frequencies[line.frequency][0] }}{% if line.days %} · {{ line.days }} days{% endif %}{% if line.qty %} · qty {{ line.qty }}{% endif %}</div>{% endif %}
+        {% if line.instructions %}<div class="tag">{{ line.instructions }}</div>{% endif %}</td>
+      <td class="tag">{{ 'ticked by default' if line.preselect else 'optional' }}</td>
+      <td class="right">{% if editor %}<form method="post" action="{{ url_for('protocols.delete_item', pid=p.id, iid=line.id) }}">{{ csrf() }}<button class="btn small sec">Remove</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td class="muted">No lines yet.</td></tr>{% endfor %}</table>
+    {% if editor %}
+    <form method="post" action="{{ url_for('protocols.add_item', pid=p.id) }}" class="row" style="margin-top:12px">{{ csrf() }}<input type="hidden" name="kind" value="test">
+      <div><label>Add a test</label><select name="test_id">{% for t in tests %}<option value="{{ t.id }}">{{ t.name }} · {{ t.category }}</option>{% endfor %}</select></div>
+      <div style="max-width:150px"><label>Default</label><select name="preselect"><option value="1">Ticked</option><option value="0">Optional</option></select></div>
+      <div style="flex:0 0 auto"><button class="btn small sec">Add test</button></div>
+    </form>
+    <form method="post" action="{{ url_for('protocols.add_item', pid=p.id) }}" style="margin-top:12px">{{ csrf() }}<input type="hidden" name="kind" value="medicine">
+      <label>Add a medicine</label><select name="item_id">{% for i in items %}<option value="{{ i.id }}">{{ i.label }}{% if i.brand %} ({{ i.brand }}){% endif %}</option>{% endfor %}</select>
+      <div class="row">
+        <div><label>Dose</label><input name="dose" placeholder="e.g. 500 mg"></div>
+        <div><label>Route</label><select name="route">{% for r in routes %}<option>{{ r }}</option>{% endfor %}</select></div>
+        <div><label>How often</label><select name="frequency">{% for code, f in frequencies.items() %}<option value="{{ code }}">{{ f[0] }}</option>{% endfor %}</select></div>
+        <div style="max-width:80px"><label>Days</label><input name="days" type="number" min="0" max="90" value="3"></div>
+        <div style="max-width:90px"><label>Qty (SOS)</label><input name="qty" type="number" min="0" value="0"></div>
+      </div>
+      <div class="row">
+        <div><label>Instructions</label><input name="instructions" placeholder="e.g. avoid NSAIDs; check platelets daily"></div>
+        <div style="max-width:150px"><label>Default</label><select name="preselect"><option value="1">Ticked</option><option value="0">Optional</option></select></div>
+      </div>
+      <p><button class="btn small sec">Add medicine</button></p>
+    </form>{% endif %}
+  </div>
+</div>
+{% endblock %}

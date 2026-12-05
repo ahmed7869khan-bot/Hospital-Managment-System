@@ -1,0 +1,11 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Insurance') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Insurance and TPA partners')) }}
+<section class="ws-sec"><div class="wrap">
+  <p class="ws-h" style="margin-bottom:26px">{{ t('We accept cashless treatment with these partners. Please bring your policy card and ID.') }}</p>
+  {% if payers %}{% for kind, items in groups.items() %}<h2 class="ws-cat">{{ t(kind) }}</h2>{% with payers=items %}{% include "site/_logos.html" %}{% endwith %}{% endfor %}
+  {% else %}<div class="ws-empty">{{ t('Please call us to check if your insurance is accepted.') }}{% if s.phone %} <a href="tel:{{ s.phone }}">{{ s.phone }}</a>{% endif %}</div>{% endif %}
+</div></section>
+{% endblock %}

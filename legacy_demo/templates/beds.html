@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Beds and wards</h1>
+<p class="sub">Live bed board. Admit, discharge and mark cleaned beds ready.</p>
+{% if me.role in ('reception','doctor','admin') %}
+<div class="card"><h2>Admit a patient</h2>
+  <form method="post" action="{{ url_for('admit') }}" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div><label>Patient</label><select name="patient_id">{% for p in pats %}<option value="{{ p.id }}">{{ p.name }} · {{ p.uhid }}</option>{% endfor %}</select></div>
+    <div><label>Free bed</label><select name="bed_id">{% for b in free %}<option value="{{ b.id }}">{{ b.bed_no }} · {{ b.bed_class }} · {{ b.daily_rate|inr }}/day</option>{% endfor %}</select></div>
+    <div><label>Doctor</label><select name="doctor_id">{% for d in doctors %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+    <div><label>Reason</label><input name="reason"></div>
+    <div style="flex:0"><button class="btn">Admit</button></div>
+  </form>
+</div>
+{% endif %}
+{% for ward, bs in wards.items() %}
+<div class="card"><h2>{{ ward }} <span class="tag">{{ bs|selectattr('status','equalto','occupied')|list|length }} of {{ bs|length }} occupied</span></h2>
+  <div class="beds">
+    {% for b in bs %}
+    <div class="bed {{ b.status }}">
+      <div class="no">{{ b.bed_no }} <span class="badge b-{{ b.status }}">{{ b.status }}</span></div>
+      {% if b.status == 'occupied' %}
+        <div><b>{{ b.name }}</b></div><div class="tag">{{ b.uhid }} · {{ b.doctor }}</div><div class="tag">since {{ b.admitted_at }}</div>
+        {% if me.role in ('doctor','reception','admin') %}
+        <form method="post" action="{{ url_for('discharge', aid=b.adm_id) }}" style="margin-top:6px" onsubmit="return confirm('Discharge {{ b.name }} and prepare the final bill?')">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn small sec">Discharge</button></form>{% endif %}
+      {% elif b.status == 'cleaning' %}
+        {% if me.role in ('nurse','reception','admin') %}
+        <form method="post" action="{{ url_for('bed_ready', bid=b.id) }}" style="margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn small sec">Mark ready</button></form>{% endif %}
+      {% else %}<div class="tag">{{ b.bed_class }} · {{ b.daily_rate|inr }}/day</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

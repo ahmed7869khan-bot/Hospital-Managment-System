@@ -1,0 +1,38 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Care at home') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Care at home')) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-two">
+  <div class="ws-box">{{ p.flashes() }}
+    <form method="post" class="ws-form">{{ csrf() }}{{ p.hp_field() }}
+      <h3>{{ t('Request a home visit') }}</h3>
+      <p class="muted" style="margin:0 0 6px">{{ t('Tell us what you need. Our team will call you to confirm the time and the charges before anyone visits.') }}</p>
+      <label>{{ t('Service') }} *</label>
+      <select name="kind" required><option value="">-</option>
+        {% for code, label in kinds %}<option value="{{ code }}" {{ 'selected' if sel == code }}>{{ t(label) }}</option>{% endfor %}</select>
+      <div class="g2">
+        <div><label>{{ t('Your name') }} *</label><input name="name" required maxlength="120" value="{{ f.get('name', '') }}" autocomplete="name"></div>
+        <div><label>{{ t('Mobile number') }} *</label><input name="mobile" required maxlength="20" inputmode="tel" value="{{ f.get('mobile', '') }}" autocomplete="tel"></div>
+        <div><label>{{ t('Preferred date') }}</label><input type="date" name="preferred_date" min="{{ today.isoformat() }}" value="{{ f.get('preferred_date', '') }}"></div>
+        <div><label>{{ t('Preferred time') }}</label><select name="preferred_time"><option value="">-</option>
+          {% for x in times %}<option value="{{ x }}" {{ 'selected' if f.get('preferred_time') == x }}>{{ t(x) }}</option>{% endfor %}</select></div>
+        <div><label>{{ t('PIN code') }}</label><input name="pincode" maxlength="6" inputmode="numeric" value="{{ f.get('pincode', '') }}"></div>
+        <div><label>{{ t('UHID (if you are our patient)') }}</label><input name="uhid" maxlength="20" value="{{ f.get('uhid', '') }}"></div>
+      </div>
+      <label>{{ t('Full address') }} *</label><textarea name="address" required maxlength="300">{{ f.get('address', '') }}</textarea>
+      <label>{{ t('What do you need? (tests, medicines or care)') }}</label><textarea name="details" maxlength="1000">{{ f.get('details', '') }}</textarea>
+      <label class="check" style="color:var(--ink);font-weight:400"><input type="checkbox" name="consent" value="1" required> <span>{{ t('I agree that the hospital may store my details to arrange this visit.') }} <a href="{{ url_for('site.privacy') }}" target="_blank">{{ t('Privacy policy') }}</a></span></label>
+      <p class="note">{{ t('Medicines are sent only against a valid prescription, checked by our pharmacist. Do not upload reports here.') }}</p>
+      <button class="ws-btn">{{ t('Send request') }} <svg class="i"><use href="#i-arrow"/></svg></button>
+    </form></div>
+  <aside class="ws-side">
+    <div class="ws-box"><h3 style="margin-top:0">{{ t('Available at home') }}</h3>
+      <ul class="ws-list">{% for code, label in kinds %}<li><a href="{{ url_for('site.home_services', service=code) }}">{{ t(label) }}</a></li>{% endfor %}</ul>
+      {% if s.home_area %}<p class="muted">{{ t('Area covered') }}: {{ s.home_area }}</p>{% endif %}</div>
+    <div class="ws-box dark"><h2>{{ t('Emergency?') }}</h2><p>{{ t('Do not use this form for an emergency. Call us now.') }}</p>
+      {% if s.ambulance %}<a class="ws-btn ghost" href="tel:{{ s.ambulance }}">{{ t('Ambulance') }}: {{ s.ambulance }}</a>{% endif %}
+      {% if s.emergency %}<a class="ws-btn ghost" href="tel:{{ s.emergency }}" style="margin-top:8px">{{ t('Emergency') }}: {{ s.emergency }}</a>{% endif %}</div>
+  </aside>
+</div></div></section>
+{% endblock %}

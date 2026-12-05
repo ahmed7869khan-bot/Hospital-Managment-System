@@ -1,0 +1,6 @@
+<div class="ws-offers">{% for o in offers %}<div class="ws-offer">
+  {% if stock(o.photo) %}<img src="{{ stock(o.photo) }}" alt="" loading="lazy">{% endif %}
+  <div class="bd"><h3>{{ pick(o.title, o.title_ur) }}</h3>{% if o.text %}<p>{{ pick(o.text, o.text_ur) }}</p>{% endif %}
+    {% if o.ends_on %}<small>{{ t('Valid till') }} {{ o.ends_on|d }}</small>{% endif %}
+    <a class="ws-btn" href="{{ safe_link(o.link) }}">{{ t(o.button or 'Book now') }}</a></div>
+</div>{% endfor %}</div>

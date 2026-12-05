@@ -1,0 +1,13 @@
+# HTTPS test on this computer only:  deploy\caddy\caddy.exe run --config deploy\Caddyfile.local
+# Open https://localhost:8443 . The browser warns once because Caddy's own certificate is not trusted yet
+# (to trust it: run "deploy\caddy\caddy.exe trust" in an Administrator window - see docs/GO_LIVE.md).
+{
+	skip_install_trust
+	admin localhost:2019
+}
+
+https://localhost:8443 {
+	tls internal
+	encode gzip
+	reverse_proxy 127.0.0.1:8000
+}

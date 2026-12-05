@@ -1,0 +1,1 @@
+<div class="ws-logos">{% for py in payers %}<a class="lg" href="{{ url_for('site.insurer', pid=py.id) }}"><div>{{ py.name }}<small>{{ t(py.type) }}</small></div></a>{% endfor %}</div>

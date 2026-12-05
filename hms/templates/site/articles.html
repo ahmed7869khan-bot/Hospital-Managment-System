@@ -1,0 +1,9 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Health tips') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Health tips')) }}
+<section class="ws-sec"><div class="wrap">
+  {% if articles %}{% include "site/_articles.html" %}{% else %}<div class="ws-empty">{{ t('Coming soon.') }}</div>{% endif %}
+</div></section>
+{% endblock %}

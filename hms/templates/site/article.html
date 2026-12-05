@@ -1,0 +1,13 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% set title = pick(a.title, a.title_ur) %}
+{% block title %}{{ title }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(title, (t('Health tips'), url_for('site.articles'))) }}
+<section class="ws-sec"><div class="wrap" style="max-width:820px"><div class="ws-box">
+  <small class="muted">{{ t(a.category or 'Health tips') }} · {{ a.created_at|d }}</small>
+  {% for para in lines(pick(a.body, a.body_ur)) %}<p>{{ para }}</p>{% endfor %}
+  <p class="muted" style="font-size:13px;border-top:1px solid var(--line);padding-top:12px">{{ t('Information on this website is general and is not medical advice.') }}</p>
+  <a class="ws-btn" href="{{ url_for('site.book') }}">{{ t('Book appointment') }}</a>
+</div></div></section>
+{% endblock %}

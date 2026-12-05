@@ -1,0 +1,6 @@
+<div class="card" style="padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap">
+  {% for ep, label in [('pharmacy.index','Dispense'),('pharmacy.stock','Stock & expiry'),('pharmacy.po_list','Purchase orders'),('pharmacy.grn_list','Goods received')] %}
+    {% if ep != 'pharmacy.index' or me.role in ('pharmacy','admin') %}
+    <a class="btn small {{ '' if request.endpoint == ep or (ep == 'pharmacy.po_list' and request.endpoint == 'pharmacy.po') or (ep == 'pharmacy.grn_list' and request.endpoint in ('pharmacy.grn','pharmacy.grn_new')) or (ep == 'pharmacy.stock' and request.endpoint == 'pharmacy.item') else 'sec' }}" href="{{ url_for(ep) }}">{{ label }}</a>{% endif %}
+  {% endfor %}
+</div>

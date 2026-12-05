@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Missed-charge check · {{ b.number }}</h1>
+<p class="sub"><a href="{{ url_for('billing.bill', bid=b.id) }}">← Back to the bill</a> · {{ b.patient.name }} · {{ 'Inpatient' if b.admission_id else 'Outpatient' }}</p>
+<div class="grid g2">
+  <div class="card"><h2>1. Automatic checks</h2>
+    <p class="tag">Tests, consultations, medicines and bed days that were done for this patient but have no charge.</p>
+    <table>{% for m in rules %}<tr><td>{{ m.text }}</td><td class="num">{{ m.amount|inr if m.amount }}</td>
+      <td class="right">{% if m.kind in ('lab', 'consult') %}<form method="post" action="{{ url_for('billing.add_missed', bid=b.id) }}">{{ csrf() }}
+        <input type="hidden" name="kind" value="{{ m.kind }}"><input type="hidden" name="id" value="{{ m.id }}"><button class="btn small">Add charge</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td class="muted">Nothing missing found.</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card"><h2>2. AI review of the notes</h2>
+    <p class="tag">The AI reads the doctors' and nurses' notes and compares them with the bill and your service list. Only de-identified data is sent (no name, UHID, phone or bill number).</p>
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% if ready %}<form method="post">{{ csrf() }}<button class="btn">{{ 'Check again with AI' if last else 'Ask AI to check this bill' }}</button></form>
+    {% else %}<p class="warn-box">The AI assistant is switched off. The admin can enable it in Settings.</p>{% endif %}
+    {% if last %}<p class="tag" style="margin-top:8px">Last check {{ last.requested_at|dt }} · {{ last.status }}{% if last.error %} · {{ last.error }}{% endif %}</p>{% endif %}
+    {% if suggestions %}<table style="margin-top:10px"><tr><th>Possibly missed</th><th>Evidence in the notes</th><th></th></tr>
+      {% for x in suggestions %}<tr><td><b>{{ x.service.name }}</b><div class="tag">{{ x.service.price|inr }} × {{ x.qty }} · {{ x.confidence }} confidence</div></td><td class="tag">"{{ x.evidence }}"</td>
+        <td class="right"><form method="post" action="{{ url_for('billing.add_charge', bid=b.id) }}">{{ csrf() }}
+          <input type="hidden" name="service_id" value="{{ x.service.id }}"><input type="hidden" name="back" value="check">
+          <input name="qty" type="number" min="1" value="{{ x.qty }}" style="width:60px"> <button class="btn small">Add</button></form></td></tr>{% endfor %}</table>
+    {% elif last and last.status == 'ok' %}<p class="muted" style="margin-top:10px">The AI found nothing missed.</p>{% endif %}
+    {% if notes %}<h2 style="margin-top:14px">Other observations</h2><ul>{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+    <p class="warn-box" style="margin-top:12px">Check each suggestion with the ward or doctor before adding it. Never charge for something that was not done.</p>
+  </div>
+</div>
+{% endblock %}

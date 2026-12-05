@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ 'My OPD queue' if me.role == 'doctor' else 'OPD queue' }}</h1>
+<p class="sub">Patients checked in today, in token order. {{ 'Open a patient to see their full history and order tests or medicines.' if me.role == 'doctor' else 'Record vitals before the doctor sees the patient.' }}</p>
+<div class="card">
+  <table>
+    <tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Vitals</th><th>Status</th><th></th></tr>
+    {% for a in q %}
+    <tr><td class="big">{{ a.token }}</td>
+      <td><b>{{ a.name }}</b><div class="tag">{{ a.uhid }} · {{ a.dob|age }} / {{ a.gender }}</div>{% if a.allergies %}<span class="alert">Allergy: {{ a.allergies }}</span>{% endif %}</td>
+      <td>{{ a.doctor }}</td><td>{{ a.reason }}</td>
+      <td>{% if a.temp or a.bp %}{{ a.temp }}°F · BP {{ a.bp }}{% else %}<span class="muted">not yet</span>{% endif %}</td>
+      <td><span class="badge b-{{ a.status }}">{{ a.status.replace('_',' ') }}</span></td>
+      <td class="right"><a class="btn small" href="{{ url_for('visit', vid=a.visit_id) }}">{{ 'Open' if me.role == 'doctor' else 'Vitals' }}</a></td></tr>
+    {% else %}<tr><td colspan="7" class="muted">Nobody is waiting right now.</td></tr>{% endfor %}
+  </table>
+</div>
+{% if rounds %}
+<div class="card"><h2>My inpatients · ward round</h2>
+  <table><tr><th>Bed</th><th>Patient</th><th>Admitted</th><th>Reason</th><th></th></tr>
+  {% for r in rounds %}<tr><td>{{ r.bed_no }}<div class="tag">{{ r.ward }}</div></td><td><b>{{ r.name }}</b><div class="tag">{{ r.uhid }}</div></td><td>{{ r.admitted_at }}</td><td>{{ r.reason }}</td>
+    <td class="right"><form method="post" action="{{ url_for('ward_round', adm_id=r.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn small sec">Start round note</button></form></td></tr>{% endfor %}
+  </table></div>
+{% endif %}
+{% endblock %}

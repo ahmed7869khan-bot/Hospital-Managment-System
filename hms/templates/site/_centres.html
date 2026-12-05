@@ -1,0 +1,5 @@
+<div class="ws-centres">{% for c in centres %}<a class="ws-centre" href="{{ url_for('site.centre', cid=c.id) }}">
+  {% if stock(c.photo) %}<img src="{{ stock(c.photo) }}" alt="" loading="lazy">{% endif %}
+  <div class="ov"><h3>{{ pick(c.name, c.name_ur) }}</h3>
+    <p>{% for d in c.departments if d.active and d.show_on_website %}{{ pick(d.name, d.name_ur) }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+    <span class="km">{{ t('Know more') }} →</span></div></a>{% endfor %}</div>

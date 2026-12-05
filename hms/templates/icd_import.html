@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>ICD-10 diagnosis codes</h1>
+<p class="sub"><a href="{{ url_for('admin.masters') }}">← Master data</a> · {{ count }} codes ({{ active }} active) · <a href="{{ url_for('admin.master_list', key='icd') }}">browse / switch off codes</a></p>
+<div class="grid g2">
+  <div class="card"><h2>Import the official list</h2>
+    <p>Use the ICD-10 list your hospital is licensed to use (WHO ICD-10, or the version your insurers / government schemes require).
+      CSV or Excel with columns: <span class="code">code</span>, <span class="code">title</span>, <span class="code">chapter</span> (optional). A header row is fine.
+      Existing codes get their titles updated; nothing is deleted.</p>
+    <form method="post" enctype="multipart/form-data">{{ csrf() }}
+      <input type="file" name="file" accept=".csv,.xlsx,.xlsm" required>
+      <label class="check"><input type="checkbox" name="dry_run" value="1" checked> <span>Check only (don't save yet)</span></label>
+      <button class="btn">Import</button>
+    </form>
+    {% if result %}<div class="{{ 'warn-box' if result.dry else 'flash ok' }}" style="margin-top:12px">
+      {{ 'Check only: would add' if result.dry else 'Added' }} <b>{{ result.added }}</b> and update <b>{{ result.updated }}</b> codes.
+      {% if result.errors %}<div style="margin-top:6px">Rows skipped:<ul>{% for e in result.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+      {% if result.dry %}<div>Untick "Check only" and import again to save.</div>{% endif %}</div>{% endif %}
+  </div>
+  <div class="card"><h2>Sample list</h2>
+    <p>About 110 common conditions (fever, dengue, malaria, typhoid, diabetes, hypertension, pregnancy, injuries...) to start with
+      and for staff training. Verify them against your official list.</p>
+    <form method="post">{{ csrf() }}<input type="hidden" name="action" value="sample"><button class="btn sec">Add the sample codes</button></form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card pt">
+  <div><div class="name">Bill #{{ b.id }} · {{ b.name }}</div>
+    <div class="muted">{{ b.uhid }} · {{ b.phone }} · {{ 'Inpatient' if b.admission_id else 'Outpatient' }} · opened {{ b.created_at }}</div></div>
+  <span class="badge b-{{ b.status }}">{{ b.status }}</span>
+  {% if adm and adm.status == 'admitted' %}<span class="badge b-admitted">still admitted · bed charges added at discharge</span>{% endif %}
+</div>
+<div class="grid g2">
+  <div class="card"><h2>Charges</h2>
+    <table>
+      <tr><th>From</th><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr>
+      {% for i in items %}<tr><td><span class="badge">{{ i.source }}</span></td><td>{{ i.description }}<div class="tag">{{ i.created_at }}</div></td>
+        <td class="num">{{ i.qty|round(0)|int }}</td><td class="num">{{ i.unit_price|inr }}</td><td class="num">{{ i.amount|inr }}</td></tr>
+      {% else %}<tr><td colspan="5" class="muted">No charges yet.</td></tr>{% endfor %}
+      <tr><td colspan="4" class="right"><b>Total</b></td><td class="num big">{{ total|inr }}</td></tr>
+      <tr><td colspan="4" class="right">Paid</td><td class="num">{{ paid|inr }}</td></tr>
+      <tr><td colspan="4" class="right"><b>Balance</b></td><td class="num big">{{ bal|inr }}</td></tr>
+    </table>
+  </div>
+  <div>
+    {% if bal > 0 and me.role in ('billing','reception','admin') %}
+    <div class="card"><h2>Take payment</h2>
+      <form method="post" action="{{ url_for('pay', bid=b.id) }}" class="row">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <div><label>Amount</label><input name="amount" type="number" step="0.01" min="1" max="{{ bal }}" value="{{ bal }}"></div>
+        <div><label>Mode</label><select name="mode"><option>UPI</option><option>Cash</option><option>Card</option><option>Insurance</option></select></div>
+        <div style="flex:0"><button class="btn">Record payment</button></div>
+      </form>
+    </div>{% endif %}
+    <div class="card"><h2>Payments</h2>
+      <table>{% for p in pays %}<tr><td>{{ p.paid_at }}</td><td>{{ p.mode }}</td><td class="num">{{ p.amount|inr }}</td></tr>
+      {% else %}<tr><td class="muted">No payments yet.</td></tr>{% endfor %}</table>
+    </div>
+    {% if me.role in ('billing','admin') %}
+    <div class="card"><h2>Insurance claim</h2>
+      <form method="post" action="{{ url_for('insurance', bid=b.id) }}" class="row">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <div><label>Insurer / TPA</label><input name="insurer" value="{{ b.insurer }}" placeholder="e.g. Demo Health Insurance"></div>
+        <div><label>Claim status</label><select name="claim_status">{% for s in ['Prepared','Submitted','Approved','Rejected'] %}<option {{ 'selected' if b.claim_status == s }}>{{ s }}</option>{% endfor %}</select></div>
+        <div style="flex:0"><button class="btn sec">Save claim</button></div>
+      </form>
+      <p class="tag">Itemised bill and lab reports are attached to the claim automatically (simulated in this demo).</p>
+    </div>{% endif %}
+  </div>
+</div>
+{% endblock %}

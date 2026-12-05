@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Import master data from Excel</h1>
+<p class="sub">Use the filled-in <span class="code">Hospital_300Bed_Master_Data_Templates.xlsx</span>. Rows are matched by code, so importing again updates instead of duplicating.</p>
+<div class="card" style="max-width:760px">
+  <form method="post" enctype="multipart/form-data">{{ csrf() }}
+    <label>Excel file (.xlsx)</label><input type="file" name="file" accept=".xlsx" required>
+    <label class="check"><input type="checkbox" name="dry_run" value="1" checked><span>Check only (nothing is saved). Untick to import for real.</span></label>
+    <p><button class="btn">Upload</button></p>
+  </form>
+  <p class="tag">Reads: Departments, Wards & beds, Staff & users, Doctor fees, Services, Lab tests, Radiology, Pharmacy items, Opening stock, Suppliers, Payers.</p>
+</div>
+{% if report %}
+<div class="card">
+  <h2>{{ 'Check result (nothing saved)' if report.dry_run else 'Import saved' }}</h2>
+  <table><tr><th>Sheet</th><th class="num">Added</th><th class="num">Updated</th><th class="num">Skipped</th></tr>
+  {% for name, s in report.sheets.items() %}<tr><td>{{ name }}</td><td class="num">{{ s.added }}</td><td class="num">{{ s.updated }}</td><td class="num">{{ s.skipped }}</td></tr>{% endfor %}
+  </table>
+  {% if report.errors %}<h2 style="margin-top:16px">Rows with problems</h2><ul>{% for e in report.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% if report.new_users %}<h2 style="margin-top:16px">New user accounts</h2>
+    <p class="warn-box">Give each person their temporary password privately. It is shown only once. They must change it at first login.</p>
+    <table><tr><th>Username</th><th>Name</th><th>Role</th><th>Temporary password</th></tr>
+    {% for u, n, r, pw in report.new_users %}<tr><td>{{ u }}</td><td>{{ n }}</td><td>{{ r }}</td><td class="code">{{ pw }}</td></tr>{% endfor %}</table>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

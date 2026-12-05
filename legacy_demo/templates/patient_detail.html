@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card pt">
+  <div><div class="name">{{ p.name }}</div><div class="muted">{{ p.uhid }} · {{ p.dob|age }} yrs · {{ p.gender }} · {{ p.phone }}{% if p.abha %} · ABHA {{ p.abha }}{% endif %}</div></div>
+  {% if p.allergies %}<span class="alert">Allergy: {{ p.allergies }}</span>{% endif %}
+</div>
+{% if me.role in ('reception','admin') %}
+<div class="card">
+  <h2>Book an appointment</h2>
+  <form method="post" action="{{ url_for('appointment_new') }}" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="patient_id" value="{{ p.id }}">
+    <div><label>Doctor</label><select name="doctor_id">{% for d in doctors %}<option value="{{ d.id }}">{{ d.name }} · {{ d.dept }} · {{ d.consult_fee|inr }}</option>{% endfor %}</select></div>
+    <div><label>Date</label><input type="date" name="date" value="{{ today }}"></div>
+    <div><label>Time</label><input type="time" name="time" value="11:00"></div>
+    <div><label>Reason</label><input name="reason"></div>
+    <div style="flex:0"><button class="btn">Book</button></div>
+  </form>
+</div>
+{% endif %}
+<div class="grid g2">
+  <div class="card"><h2>Visits</h2>
+    <table><tr><th>Date</th><th>Doctor</th><th>Diagnosis</th><th>Status</th></tr>
+    {% for v in visits %}<tr><td>{{ v.date[:10] }}</td><td>{{ v.doctor }}</td><td>{{ v.diagnosis or v.complaints }}</td>
+      <td>{% if me.role in ('doctor','nurse','admin') %}<a href="{{ url_for('visit', vid=v.id) }}">{% endif %}<span class="badge b-{{ v.status }}">{{ v.status }}</span>{% if me.role in ('doctor','nurse','admin') %}</a>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No visits yet.</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card"><h2>Lab reports</h2>
+    <table><tr><th>Test</th><th>Result</th><th>Status</th></tr>
+    {% for l in labs %}<tr><td>{{ l.test }}<div class="tag">{{ l.ordered_at[:10] }}</div></td><td>{{ l.result }} {{ l.unit if l.result and l.unit != '-' }} {% if l.flag %}<span class="alert">{{ l.flag }}</span>{% endif %}</td>
+      <td><span class="badge b-{{ l.status }}">{{ l.status }}</span></td></tr>
+    {% else %}<tr><td colspan="3" class="muted">No lab tests.</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card"><h2>Medicines</h2>
+    <table><tr><th>Medicine</th><th>How</th><th>Status</th></tr>
+    {% for r in rx %}<tr><td>{{ r.generic }} {{ r.strength }}<div class="tag">{{ r.created_at[:10] }}</div></td><td>{{ r.dose }} · {{ r.frequency }} · {{ r.days }} days</td>
+      <td><span class="badge b-{{ r.status }}">{{ r.status }}</span></td></tr>
+    {% else %}<tr><td colspan="3" class="muted">No prescriptions.</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card"><h2>Bills</h2>
+    <table><tr><th>Bill</th><th class="num">Total</th><th class="num">Balance</th><th>Status</th></tr>
+    {% for b, total, paid, bal in bills %}<tr>
+      <td>{% if me.role in ('billing','reception','management','admin') %}<a href="{{ url_for('bill', bid=b.id) }}">#{{ b.id }}</a>{% else %}#{{ b.id }}{% endif %}
+        <div class="tag">{{ 'IPD' if b.admission_id else 'OPD' }} · {{ b.created_at[:10] }}</div></td>
+      <td class="num">{{ total|inr }}</td><td class="num">{{ bal|inr }}</td><td><span class="badge b-{{ b.status }}">{{ b.status }}</span></td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No bills.</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% if adm %}<div class="card"><h2>Admissions</h2>
+  <table><tr><th>Bed</th><th>Admitted</th><th>Discharged</th><th>Reason</th><th>Status</th></tr>
+  {% for a in adm %}<tr><td>{{ a.bed_no }} · {{ a.ward }}</td><td>{{ a.admitted_at }}</td><td>{{ a.discharged_at or '' }}</td><td>{{ a.reason }}</td><td><span class="badge b-{{ a.status }}">{{ a.status }}</span></td></tr>{% endfor %}
+  </table></div>{% endif %}
+{% endblock %}

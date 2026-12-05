@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Clinical lead desk</h1>
+<p class="sub">Clinical content that needs the clinical lead's review and sign-off.
+  {% if lead %}Clinical lead: <b>{{ lead.name }}</b>{% if lead.qualifications %} ({{ lead.qualifications }}){% endif %}.
+  {% else %}<span class="badge b-cancelled">No clinical lead named yet</span>{% endif %}</p>
+
+{% if me.role == 'admin' %}<div class="card"><h2>Who is the clinical lead?</h2>
+  <p>Usually the Medical Director or a senior doctor chosen by the hospital management. Only this doctor can sign off the lists below.</p>
+  <form method="post" class="inline">{{ csrf() }}<input type="hidden" name="action" value="set_lead">
+    <select name="lead_id"><option value="">- nobody -</option>{% for d in doctors %}<option value="{{ d.id }}" {{ 'selected' if lead and lead.id == d.id }}>{{ d.name }}</option>{% endfor %}</select>
+    <button class="btn">Save</button></form>
+  {% if not doctors %}<p class="muted">Add the doctor as a user first (Users).</p>{% endif %}
+</div>{% endif %}
+
+<div class="grid g2">
+<div>
+  {% for r in rows %}<div class="card"><h2>{{ r.title }}
+      {% if r.state == 'ok' %}<span class="badge b-done">reviewed</span>{% elif r.state == 'changed' %}<span class="badge b-pending">changed since review</span>{% else %}<span class="badge b-cancelled">not reviewed</span>{% endif %}</h2>
+    <p>{{ r.what }} <span class="muted">({{ r.count }} item{{ '' if r.count == 1 else 's' }})</span></p>
+    {% if r.review %}<p class="tag">Last review: {{ r.review.by }}, {{ r.review.at.replace('T', ' ') }}{% if r.review.note %} - "{{ r.review.note }}"{% endif %}</p>{% endif %}
+    {% if r['items'] %}<details><summary>Show the list</summary><ul>{% for i in r['items'] %}<li>{{ i }}</li>{% endfor %}</ul></details>{% endif %}
+    <p>{% if me.role == 'admin' or r.key in ('templates', 'ai_log') %}<a href="{{ r.link }}">Open / edit</a>{% else %}<span class="muted">Changes: ask the HMS administrator (Master data).</span>{% endif %}</p>
+    {% if can_sign %}<form method="post" class="inline">{{ csrf() }}<input type="hidden" name="sign" value="{{ r.key }}">
+      <input name="note" placeholder="Comment (optional)" style="width:260px"><button class="btn">I have reviewed this</button></form>{% endif %}
+  </div>{% endfor %}
+</div>
+<div>
+  <div class="card"><h2>Disease protocols waiting for approval</h2>
+    {% if drafts %}<table>{% for p in drafts %}<tr><td><a href="{{ url_for('protocols.edit', pid=p.id) }}">{{ p.name }}</a></td><td><span class="badge b-pending">draft</span></td></tr>{% endfor %}</table>
+    {% else %}<p>None waiting.</p>{% endif %}
+  </div>
+  <div class="card"><h2>Approvals recorded in Settings</h2>
+    <table>{% for name, on, by in approvals %}<tr><td>{{ name }}</td><td>{{ 'On' if on else 'Off' }}</td><td>{{ by or '-' }}</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card"><h2>Doctors</h2>
+    <p>{{ signatories }} user(s) can sign off lab reports.</p>
+    {% if no_reg %}<p>Without a medical council registration number on their profile: {{ no_reg|map(attribute='name')|join(', ') }}</p>{% else %}<p>All doctors have a registration number.</p>{% endif %}
+  </div>
+  <div class="card"><h2>The clinical lead's job</h2>
+    <ul>
+      <li>Approve disease protocols, and review them every year.</li>
+      <li>Review the drug interaction list, vaccination schedule and shared prescription templates, and again whenever they change.</li>
+      <li>Decide whether the AI assistant and voice dictation are used, and read a sample of AI answers every month.</li>
+      <li>Decide who can sign lab reports; check doctors' registration numbers.</li>
+      <li>Look into clinical incidents (wrong medicine, missed result, allergy) reported by staff.</li>
+      <li>Be the person staff ask when the HMS shows something clinically wrong.</li>
+    </ul>
+  </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% set title = pick(d.name, d.name_ur) %}
+{% block title %}{{ title }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(title, (t('Specialties'), url_for('site.specialties')), photo=dept_photo(d)) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-two">
+  <div>
+    <div class="ws-box"><div style="display:flex;gap:16px;align-items:center;margin-bottom:12px">
+      <span class="ws-spec" style="padding:0;border:none"><span class="si"><svg><use href="#i-{{ icon_for(d.name) }}"/></svg></span></span><h2 style="margin:0">{{ title }}</h2></div>
+      {% if dept_photo(d) %}<img class="ws-lead-img" src="{{ dept_photo(d) }}" alt="{{ title }}">{% endif %}
+      {% set desc = pick(d.description, d.description_ur) %}
+      {% if desc %}{% for para in lines(desc) %}<p>{{ para }}</p>{% endfor %}{% else %}<p class="muted">{{ t('Coming soon.') }}</p>{% endif %}
+      <a class="ws-btn" href="#book">{{ t('Book appointment') }}</a>
+    </div>
+    {% if services %}<div class="ws-box" style="margin-top:22px"><h2>{{ t('Treatments and services') }}</h2>
+      <ul class="ws-ticks two">{% for x in services %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+    <h2 style="color:var(--navy);margin:30px 0 16px">{{ t('Doctors in this specialty') }}</h2>
+    {% if doctors %}<div class="ws-docs c3">{% for x in doctors %}{{ p.doc_card(x) }}{% endfor %}</div>
+    {% else %}<div class="ws-empty">{{ t('Coming soon.') }}</div>{% endif %}
+    {% if faqs %}<h2 style="color:var(--navy);margin:30px 0 16px">{{ t('Frequently asked questions') }}</h2>{{ p.faq(faqs) }}{% endif %}
+    <div class="ws-box" id="book" style="margin-top:30px">{{ p.book_form({}, depts_nav, doctors, d.id, None, today, sources=sources) }}</div>
+  </div>
+  <aside class="ws-side">
+    <div class="ws-box dark"><h2>{{ t('Book appointment') }}</h2><p>{{ t('Our reception will call you to confirm the time.') }}</p>
+      {% if s.phone %}<p><a style="color:#fff;font-weight:700" href="tel:{{ s.phone }}">{{ s.phone }}</a></p>{% endif %}
+      <a class="ws-btn ghost" href="{{ url_for('site.book', specialty=d.id) }}">{{ t('Book now') }}</a></div>
+    <div class="ws-box"><h2>{{ t('OPD timings') }}</h2>{{ p.hours_table(d.opd_hours or s.hours) }}</div>
+    <div class="ws-box"><h2>{{ t('All specialties') }}</h2>
+      {% for x in depts_nav %}<div style="padding:6px 0;border-bottom:1px solid var(--line)"><a href="{{ url_for('site.specialty', did=x.id) }}" style="{{ 'font-weight:700' if x.id == d.id }}">{{ pick(x.name, x.name_ur) }}</a></div>{% endfor %}</div>
+  </aside>
+</div></div></section>
+{% endblock %}

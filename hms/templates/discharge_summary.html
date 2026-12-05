@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+{% set can_edit = me.role in ('doctor','admin') %}
+<div class="card pt">
+  <div><div class="name">Discharge summary · {{ a.patient.name }}</div>
+    <div class="muted">{{ a.patient.uhid }} · {{ a.bed.ward }} {{ a.bed.bed_no }} · {{ a.doctor.name }} · admitted {{ a.admitted_at|dt }}{% if a.discharged_at %} · discharged {{ a.discharged_at|dt }}{% endif %}</div></div>
+  <span class="badge b-{{ a.status }}">{{ a.status }}</span>
+  <a class="btn" href="{{ url_for('print.discharge', aid=a.id) }}" target="_blank">Print summary</a>
+  {% if me.role in ('doctor','nurse','admin') %}<a class="btn sec" href="{{ url_for('ward.chart', aid=a.id) }}">Inpatient chart</a>{% endif %}
+</div>
+{% if a.summary_at %}<p class="muted">Last saved by {{ a.summary_author.name }} on {{ a.summary_at|dt }}.</p>{% endif %}
+<div class="grid g2">
+  <div class="card"><h2>{{ 'Write the summary' if can_edit else 'Summary' }}</h2>
+    {% set v = use or a %}
+    {% if can_edit and ai_ready and me.role in ('doctor','admin') %}<form method="post" action="{{ url_for('ipd.summary_ai', aid=a.id) }}" style="margin-bottom:10px">{{ csrf() }}
+      <button class="btn sec small">{{ 'Draft again with AI' if draft else 'AI: draft the summary from the chart' }}</button>
+      {% if draft and not use %}<a class="btn small" href="{{ url_for('ipd.summary', aid=a.id, use='ai') }}">Use the last AI draft ({{ last.requested_at|dt }})</a>{% endif %}
+      <span class="tag">De-identified chart only. Nothing is saved until you press Save.</span></form>{% endif %}
+    {% if use %}<p class="warn-box">The AI draft is filled in below. Check every line against the chart - especially medicines and doses - then save. Text in [please add: ...] needs your input.</p>{% endif %}
+    {% if a.summary_ai %}<p class="tag">This summary was started from an AI draft.</p>{% endif %}
+    <form method="post">{{ csrf() }}{% if use %}<input type="hidden" name="from_ai" value="1">{% endif %}
+      <label>Final diagnosis</label><textarea name="final_diagnosis" {{ '' if can_edit else 'disabled' }}>{{ v.final_diagnosis }}</textarea>
+      <label>Course in hospital</label><textarea name="hospital_course" style="min-height:120px" {{ '' if can_edit else 'disabled' }}>{{ v.hospital_course }}</textarea>
+      <label>Condition at discharge</label><input name="discharge_condition" value="{{ v.discharge_condition }}" placeholder="e.g. Stable, afebrile" {{ '' if can_edit else 'disabled' }}>
+      <label>Medicines to continue (one per line)</label><textarea name="discharge_meds" {{ '' if can_edit else 'disabled' }}>{{ v.discharge_meds }}</textarea>
+      <label>Advice</label><textarea name="discharge_advice" {{ '' if can_edit else 'disabled' }}>{{ v.discharge_advice }}</textarea>
+      <label>Follow-up</label><input name="follow_up" value="{{ v.follow_up }}" placeholder="e.g. OPD after 7 days with reports" {{ '' if can_edit else 'disabled' }}>
+      {% if can_edit %}<p><button class="btn">Save summary</button></p>{% endif %}
+    </form>
+  </div>
+  <div>
+    <div class="card"><h2>Ward round notes</h2>
+      <table>{% for v in notes %}<tr><td>{{ v.started_at|dt }}</td><td>{{ v.doctor.name }}</td><td>{{ v.diagnosis }} {{ v.notes }}</td></tr>
+      {% else %}<tr><td class="muted">No round notes.</td></tr>{% endfor %}</table></div>
+    <div class="card"><h2>Medicines given</h2>
+      <table>{% for r in rx %}<tr><td>{{ r.item.label }}</td><td>{{ r.dose }} · {{ r.frequency }} · {{ r.days }}d</td><td><span class="badge b-{{ r.status }}">{{ r.status }}</span></td></tr>
+      {% else %}<tr><td class="muted">None recorded.</td></tr>{% endfor %}</table></div>
+    <div class="card"><h2>Reports</h2>
+      <table>{% for o in labs %}<tr><td>{{ o.test.name }}</td><td>{{ o.result }} {{ o.test.unit }} {% if o.flag %}<span class="alert">{{ o.flag }}</span>{% endif %}</td></tr>
+      {% else %}<tr><td class="muted">None.</td></tr>{% endfor %}</table></div>
+  </div>
+</div>
+{% with P = dx_panel(admission=a) %}{% include "_dx_panel.html" %}{% endwith %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}My records · {{ hospital_name }}{% endblock %}
+{% block public_page %}
+<div style="max-width:1000px;margin:0 auto;padding:22px">
+  <div class="top" style="border-radius:12px;margin-bottom:16px"><div class="who"><b>{{ hospital_name }}</b> · My records</div>
+    {% if session.get('portal_mobile') %}<form method="post" action="{{ url_for('portal.logout') }}">{{ csrf() }}<button class="btn sec small">Log out</button></form>{% endif %}</div>
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+  {% block portal %}{% endblock %}
+  <p class="tag" style="margin-top:20px">Your records are private. Log out on a shared phone or computer. For medical questions, please see your doctor.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% macro spec_card(d) -%}
+{% set ph = dept_photo(d) %}
+<a class="ws-spec{{ ' ph' if ph }}" href="{{ url_for('site.specialty', did=d.id) }}">
+  {% if ph %}<span class="pic"><img src="{{ ph }}" alt="{{ pick(d.name, d.name_ur) }}" loading="lazy"></span>{% endif %}
+  <span class="si"><svg><use href="#i-{{ icon_for(d.name) }}"/></svg></span>
+  <h3>{{ pick(d.name, d.name_ur) }}</h3>
+  <p>{{ (pick(d.description, d.description_ur) or '')|truncate(110) }}</p>
+  <span class="km">{{ t('Know more') }} <svg class="i"><use href="#i-arrow"/></svg></span>
+</a>
+{%- endmacro %}
+
+{% macro initials(name) -%}
+{%- set parts = name.replace('Dr.', '').replace('Dr ', '').split() -%}
+{{ (parts[0][0] if parts else '?') ~ (parts[-1][0] if parts|length > 1 else '') }}
+{%- endmacro %}
+
+{% macro avatar(d, cls='in') -%}
+{% if doctor_has_photo(d) %}<img class="{{ cls }} photo" src="{{ url_for('site.doctor_photo', uid=d.id) }}" alt="{{ d.name }}">
+{% else %}<span class="{{ cls }}">{{ initials(d.name)|upper }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro doc_card(d) -%}
+<div class="ws-doc">
+  <div class="av">{{ avatar(d) }}{% if d.department %}<span class="tagd">{{ pick(d.department.name, d.department.name_ur) }}</span>{% endif %}
+    {% if d.is_head %}<span class="head">{{ t('Head of department') }}</span>{% endif %}</div>
+  <div class="bd">
+    <h3>{{ d.name }}</h3>
+    {% if d.designation %}<div class="dsg">{{ t(d.designation) }}</div>{% endif %}
+    <div class="q">{{ d.qualifications or '' }}{% if d.experience_years %} · {{ d.experience_years }} {{ t('years') }}{% endif %}
+      {% if d.languages %}<br><span class="lng">{{ t('Languages') }}: {{ d.languages }}</span>{% endif %}</div>
+    <div class="ft"><a class="p" href="{{ url_for('site.doctor', uid=d.id) }}">{{ t('View profile') }}</a>
+      <a class="b" href="{{ url_for('site.book', doctor=d.id) }}">{{ t('Book now') }}</a></div>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro hp_field() -%}
+<div class="hp-field" aria-hidden="true"><label>Website</label><input name="website" tabindex="-1" autocomplete="off"></div>
+{%- endmacro %}
+
+{% macro book_form(f, depts, doctors, sel_dept, sel_doc, today, title=True, packs=None, sel_pack=None, sources=None) -%}
+<form method="post" action="{{ url_for('site.book') }}" class="ws-form">{{ csrf() }}
+  {% if title %}<h3>{{ t('Book appointment') }}</h3><p class="muted" style="margin:0 0 6px">{{ t('Our reception will call you to confirm the time.') }}</p>{% endif %}
+  {{ hp_field() }}
+  <div class="g2">
+    <div><label>{{ t('Your name') }} *</label><input name="name" required maxlength="120" value="{{ f.get('name', '') }}" autocomplete="name"></div>
+    <div><label>{{ t('Mobile number') }} *</label><input name="mobile" required maxlength="20" inputmode="tel" value="{{ f.get('mobile', '') }}" autocomplete="tel"></div>
+    <div><label>{{ t('Specialty') }}</label><select name="department_id"><option value="">{{ t('Any specialty') }}</option>
+      {% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if sel_dept == d.id }}>{{ pick(d.name, d.name_ur) }}</option>{% endfor %}</select></div>
+    <div><label>{{ t('Doctor') }}</label><select name="doctor_id"><option value="">{{ t('Any doctor') }}</option>
+      {% for d in doctors %}<option value="{{ d.id }}" {{ 'selected' if sel_doc == d.id }}>{{ d.name }}{% if d.department %} - {{ pick(d.department.name, d.department.name_ur) }}{% endif %}</option>{% endfor %}</select></div>
+    <div><label>{{ t('Preferred date') }}</label><input type="date" name="preferred_date" min="{{ today.isoformat() }}" value="{{ f.get('preferred_date', '') }}"></div>
+    <div><label>{{ t('Preferred time') }}</label><select name="preferred_time" data-sel="{{ f.get('preferred_time', '') }}" disabled><option value="">{{ t('Choose a doctor and a date to see free times.') }}</option></select></div>
+    <div><label>{{ t('Email (optional)') }}</label><input type="email" name="email" maxlength="120" value="{{ f.get('email', '') }}"></div>
+    {% if packs %}<div><label>{{ t('Health package (optional)') }}</label><select name="package_id"><option value="">-</option>
+      {% for k in packs %}<option value="{{ k.id }}" {{ 'selected' if sel_pack == k.id }}>{{ pick(k.name, k.name_ur) }} ({{ k.price|inr }})</option>{% endfor %}</select></div>{% endif %}
+    {% if sources %}<div><label>{{ t('How did you hear about us?') }}</label><select name="source"><option value="">-</option>
+      {% for x in sources %}<option value="{{ x }}" {{ 'selected' if f.get('source') == x }}>{{ t(x) }}</option>{% endfor %}</select></div>{% endif %}
+  </div>
+  <label>{{ t('Message (optional)') }}</label><textarea name="message" maxlength="500">{{ f.get('message', '') }}</textarea>
+  <label class="check" style="color:var(--ink);font-weight:400"><input type="checkbox" name="consent" value="1" required> <span>{{ t('I agree that the hospital may store my details to arrange my appointment.') }} <a href="{{ url_for('site.privacy') }}" target="_blank">{{ t('Privacy policy') }}</a></span></label>
+  <button class="ws-btn">{{ t('Request appointment') }} <svg class="i"><use href="#i-arrow"/></svg></button>
+</form>
+<script>
+(function () {  /* free time slots of the chosen doctor (only times are sent, never who booked them) */
+  var fm = document.currentScript.previousElementSibling, doc = fm.querySelector('[name=doctor_id]'), dt = fm.querySelector('[name=preferred_date]'),
+      sel = fm.querySelector('[name=preferred_time]'), want = sel.dataset.sel, url = {{ url_for('site.book_slots')|tojson }},
+      M = {pick: {{ t('Choose a doctor and a date to see free times.')|tojson }}, wait: {{ t('Loading free times...')|tojson }},
+           call: {{ t('Reception will call you to fix the time.')|tojson }}, leave: {{ t('The doctor is not available on this day. Please choose another date.')|tojson }},
+           none: {{ t('No free time on this day. Please choose another date.')|tojson }}, choose: {{ t('Choose a time')|tojson }}};
+  function opt(v, txt) { var o = document.createElement('option'); o.value = v; o.textContent = txt; return o; }
+  function label(s) { var h = +s.slice(0, 2); return ((h + 11) % 12 + 1) + ':' + s.slice(3) + (h < 12 ? ' am' : ' pm'); }
+  function say(m) { sel.innerHTML = ''; sel.appendChild(opt('', m)); sel.disabled = true; }
+  function load() {
+    if (!doc.value || !dt.value) { say(M.pick); return; }
+    say(M.wait);
+    fetch(url + '?doctor=' + encodeURIComponent(doc.value) + '&date=' + encodeURIComponent(dt.value)).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.scheduled) { say(M.call); return; }
+      if (j.leave) { say(M.leave); return; }
+      if (!j.slots.length) { say(M.none); return; }
+      say(M.choose); sel.disabled = false;
+      j.slots.forEach(function (s) { var o = opt(s, label(s)); if (s === want) { o.selected = true; } sel.appendChild(o); });
+    }).catch(function () { say(M.call); });
+  }
+  doc.addEventListener('change', load); dt.addEventListener('change', load); load();
+})();
+</script>
+{%- endmacro %}
+
+{% macro banner(title, crumb=None, photo=None) -%}
+{% set bg = photo or stock('corridor') %}
+<section class="ws-banner{{ ' photo' if bg }}"{% if bg %} style="--bg:url('{{ bg }}')"{% endif %}><div class="wrap">
+  <div class="bc"><a href="{{ url_for('site.index') }}">{{ t('Home') }}</a> / {% if crumb %}<a href="{{ crumb[1] }}">{{ crumb[0] }}</a> / {% endif %}{{ title }}</div>
+  <h1>{{ title }}</h1>
+</div></section>
+{%- endmacro %}
+
+{% macro hours_table(text) -%}
+<table class="ws-hours">{% for day, tm in timetable(text) %}<tr><th>{{ day }}</th><td>{{ tm }}</td></tr>{% endfor %}</table>
+{%- endmacro %}
+
+{% macro flashes() -%}
+{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+{%- endmacro %}
+
+{% macro faq(items) -%}
+<div class="ws-faq">{% for q, a in items %}<details {{ 'open' if loop.first }}><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</div>
+{%- endmacro %}
+
+{% macro pack_card(k, compare=False) -%}
+<div class="ws-pack">{% if compare %}<label class="cmp"><input type="checkbox" name="id" value="{{ k.id }}"> {{ t('Compare') }}</label>{% endif %}
+  <div class="top"><span class="cat">{{ t(k.category or 'General') }}</span><h3>{{ pick(k.name, k.name_ur) }}</h3>{% if k.for_whom %}<small>{{ t('Suitable for') }}: {{ k.for_whom }}</small>{% endif %}
+    <div class="pr">{{ k.price|inr }}</div></div>
+  <ul>{% for line in lines(pick(k.includes, k.includes_ur))[:6] %}<li>{{ line }}</li>{% endfor %}
+    {% if lines(pick(k.includes, k.includes_ur))|length > 6 %}<li class="more">+ {{ lines(pick(k.includes, k.includes_ur))|length - 6 }} {{ t('more') }}</li>{% endif %}</ul>
+  <div class="ft two"><a class="ws-btn line" href="{{ url_for('site.package', pid=k.id) }}">{{ t('Details') }}</a><a class="ws-btn" href="{{ url_for('site.book', package=k.id) }}">{{ t('Book now') }}</a></div>
+</div>
+{%- endmacro %}

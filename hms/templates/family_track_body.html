@@ -1,0 +1,23 @@
+<div dir="{{ 'rtl' if lang == 'ur' else 'ltr' }}" lang="{{ lang }}" style="max-width:760px;margin:0 auto;padding:22px">
+  {% if state == 'off' %}
+    <div class="card"><h1>{{ tr('Family updates') }}</h1>
+      <p>{{ tr('Family updates are not available at this hospital right now. Please ask at the reception.') }}</p></div>
+  {% else %}
+    <div class="card">
+      <p class="muted"><b>{{ hospital_name }}</b></p>
+      <h1>{{ tr('Family updates') }}: <bdi>{{ first }}</bdi></h1>
+      <p><b>{{ tr('Current place') }}:</b> <bdi>{{ place or '-' }}</bdi></p>
+      <p><b>{{ tr('Visiting hours') }}:</b> <bdi>{{ visiting }}</bdi></p>
+      <h2>{{ tr('Timeline') }}</h2>
+      {% if events %}
+        <table>
+          <tr><th>{{ tr('Time') }}</th><th>{{ tr('Status') }}</th><th>{{ tr('Place') }}</th></tr>
+          {% for e in events %}<tr><td><bdi>{{ e.at|dt }}</bdi></td><td>{{ e.label }}</td><td><bdi>{{ e.location }}</bdi></td></tr>{% endfor %}
+        </table>
+      {% else %}
+        <p>{{ tr('No updates yet.') }}</p>
+      {% endif %}
+      <p class="tag" style="margin-top:14px">{{ tr('This link is private. Do not share it.') }} {{ tr('Help') }}: <bdi dir="ltr" style="white-space:nowrap">{{ phone }}</bdi></p>
+    </div>
+  {% endif %}
+</div>

@@ -1,0 +1,19 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('About us') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('About us')) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-two">
+  <div class="ws-box"><h2>{{ hospital_name }}</h2>
+    {% for para in lines(s.about or s.hero_text) %}<p>{{ para }}</p>{% endfor %}
+    {% if s.accreditations %}<h3 class="ws-sub">{{ t('Accreditations') }}</h3><div class="ws-acc dark">{% for a in s.accreditations %}<span>{{ a }}</span>{% endfor %}</div>{% endif %}
+  </div>
+  <aside class="ws-side"><div class="ws-box dark"><h2>{{ t('Open hours') }}</h2><p style="white-space:pre-line">{{ s.hours }}</p>
+    <a class="ws-btn ghost" href="{{ url_for('site.doctors') }}">{{ t('Find a doctor') }}</a></div></aside>
+</div></div></section>
+{% if stats.doctors or stats.specialties %}<section class="ws-stats"><div class="wrap"><div class="row" style="grid-template-columns:repeat({{ 2 + (1 if stats.doctors else 0) + (1 if stats.beds else 0) }},1fr)">
+  <div><b>{{ stats.specialties }}</b><span>{{ t('Specialties') }}</span></div>{% if stats.doctors %}<div><b>{{ stats.doctors }}</b><span>{{ t('Doctors') }}</span></div>{% endif %}
+  {% if stats.beds %}<div><b>{{ stats.beds }}</b><span>{{ t('Beds') }}</span></div>{% endif %}<div><b>24 x 7</b><span>{{ t('Emergency') }}</span></div></div></div></section>{% endif %}
+{% if doctors %}<section class="ws-sec alt"><div class="wrap"><div class="ws-h"><h2>{{ t('Heads of department') }}</h2></div>
+  <div class="ws-docs">{% for d in doctors %}{{ p.doc_card(d) }}{% endfor %}</div></div></section>{% endif %}
+{% endblock %}

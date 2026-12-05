@@ -1,0 +1,22 @@
+# HTTPS for the hospital network. Installed to C:\HMS\caddy\Caddyfile by deploy\setup_https_admin.ps1 and run by the
+# "caddy" Windows service. Staff open https://hms.cmc.local  (each PC needs the hosts entry + root certificate once:
+# deploy\staff_pc_setup.ps1).
+{
+	storage file_system C:/HMS/caddy/data
+	admin localhost:2019
+}
+
+hms.cmc.local, localhost {
+	tls internal
+	encode gzip
+	reverse_proxy 127.0.0.1:8000
+	request_body {
+		max_size 25MB
+	}
+	log {
+		output file C:/HMS/caddy/logs/access.log {
+			roll_size 20MiB
+			roll_keep 10
+		}
+	}
+}

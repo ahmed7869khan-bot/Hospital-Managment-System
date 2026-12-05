@@ -1,0 +1,18 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Find a doctor') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Find a doctor')) }}
+<section class="ws-sec"><div class="wrap">
+  <form class="ws-search wide" method="get">
+    <select name="specialty"><option value="">{{ t('All specialties') }}</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if dept_id == d.id }}>{{ pick(d.name, d.name_ur) }}</option>{% endfor %}</select>
+    <select name="language"><option value="">{{ t('Any language') }}</option>{% for l in all_langs %}<option {{ 'selected' if language|lower == l|lower }}>{{ l }}</option>{% endfor %}</select>
+    <button class="ws-btn">{{ t('Find doctor') }}</button></form>
+  <div class="ws-filter"><a href="{{ url_for('site.doctors') }}" class="{{ 'on' if not dept_id }}">{{ t('All doctors') }}</a>
+    {% for d in depts %}<a href="{{ url_for('site.doctors', specialty=d.id, language=language or None) }}" class="{{ 'on' if dept_id == d.id }}">{{ pick(d.name, d.name_ur) }}</a>{% endfor %}</div>
+  {% if doctors %}<div class="ws-docs">{% for d in doctors %}{{ p.doc_card(d) }}{% endfor %}</div>
+  <p class="muted" style="text-align:center;margin-top:22px">{{ t('Showing') }} {{ doctors|length }} / {{ total }}</p>
+  {% if more %}<div class="ws-more" style="margin-top:8px"><a class="ws-btn line" href="{{ url_for('site.doctors', specialty=dept_id or None, language=language or None, page=next_page) }}">{{ t('Load more') }}</a></div>{% endif %}
+  {% else %}<div class="ws-empty">{{ t('No results.') }}</div>{% endif %}
+</div></section>
+{% endblock %}

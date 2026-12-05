@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block content %}
+{% set open = a.status == 'admitted' %}
+{% set doctor = me.role in ('doctor','admin') %}
+<div class="card pt">
+  <div><div class="name">{{ a.patient.name }} <span class="tag">{{ a.patient.uhid }}</span></div>
+    <div class="muted">{{ a.patient.age }} yrs · {{ a.patient.gender }}{% if a.patient.blood_group %} · {{ a.patient.blood_group }}{% endif %} · Bed <b>{{ a.bed.bed_no }}</b> ({{ a.bed.ward }}) · {{ a.doctor.name }} ·
+      admitted {{ a.admitted_at|dt }} · day {{ ((a.discharged_at or now).date() - a.admitted_at.date()).days + 1 }}{% if a.reason %} · {{ a.reason }}{% endif %}</div></div>
+  {% if a.patient.allergies %}<span class="alert">Allergy: {{ a.patient.allergies }}</span>{% endif %}
+  <span class="badge b-{{ a.status }}">{{ a.status }}</span>
+  <a class="btn sec small" href="{{ url_for('ipd.summary', aid=a.id) }}">Discharge summary</a>
+  {% if doctor and open %}<a class="btn sec small" href="{{ url_for('ot.book', admission=a.id) }}">Book surgery</a>{% endif %}
+  {% if doctor and open %}<form method="post" action="{{ url_for('opd.ward_round', adm_id=a.id) }}" style="display:inline">{{ csrf() }}<button class="btn sec small">Round note / order tests</button></form>{% endif %}
+</div>
+
+{% if doctor %}{% include "_suggestions.html" %}{% endif %}
+
+<div class="card" id="mar">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h2 style="margin:0">Medication chart · {{ day|d }}{% if is_today %} (today){% endif %}</h2>
+    <div style="flex:0 0 auto;min-width:0;white-space:nowrap"><a class="btn sec small" href="{{ url_for('ward.chart', aid=a.id, day=prev_day.isoformat()) }}#mar">← Previous day</a>
+      {% if not is_today %}<a class="btn sec small" href="{{ url_for('ward.chart', aid=a.id) }}#mar">Today</a>{% endif %}
+      <a class="btn sec small" href="{{ url_for('ward.chart', aid=a.id, day=next_day.isoformat()) }}#mar">Next day →</a></div>
+  </div>
+  <table style="margin-top:10px">
+    <tr><th style="width:28%">Medicine</th><th>Doses</th></tr>
+    {% for o, rows in mar if rows %}
+    <tr><td><b>{{ o.item.label }}</b><div class="tag">{{ o.dose }} · {{ o.route }} · {{ frequencies[o.frequency][0] }}</div>
+        {% if o.instructions %}<div class="tag">{{ o.instructions }}</div>{% endif %}<span class="badge b-{{ 'done' if o.status == 'completed' else ('cancelled' if o.status == 'stopped' else 'open') }}">{{ o.status }}</span></td>
+      <td><div class="row" style="gap:8px">{% for dt, rec, state in rows %}
+        <div class="bed {{ 'occupied' if state in ('given',) else ('cleaning' if state in ('due','held','refused') else '') }}" style="min-width:150px;flex:0 0 auto{% if state == 'overdue' %};border-color:#e7a0a6;background:#fdeff0{% endif %}">
+          <div><b>{{ dt.strftime('%H:%M') }}</b> <span class="badge b-{{ {'given':'done','held':'pending','refused':'cancelled','overdue':'cancelled','due':'pending','later':'booked'}[state] }}">{{ state }}</span></div>
+          {% if rec %}<div class="tag">{{ rec.nurse.name if rec.nurse }} · {{ rec.given_at.strftime('%H:%M') }}</div>{% if rec.note %}<div class="tag">{{ rec.note }}</div>{% endif %}
+          {% elif open and o.status == 'active' and state in ('due','overdue') %}
+          <form method="post" action="{{ url_for('ward.record_dose', oid=o.id) }}" style="margin-top:4px">{{ csrf() }}
+            <input type="hidden" name="scheduled_at" value="{{ dt.isoformat() }}">
+            <input name="note" placeholder="Note (reason if held/refused)" style="padding:4px 6px;font-size:12px;margin-bottom:4px">
+            <button class="btn small" name="status" value="given">Given</button>
+            <button class="btn small sec" name="status" value="held">Held</button>
+            <button class="btn small sec" name="status" value="refused">Refused</button>
+          </form>{% endif %}
+        </div>{% endfor %}</div></td></tr>
+    {% else %}<tr><td colspan="2" class="muted">No scheduled doses on this day.</td></tr>{% endfor %}
+    {% for o in prn %}
+    <tr><td><b>{{ o.item.label }}</b><div class="tag">{{ o.dose }} · {{ o.route }} · {{ frequencies[o.frequency][0] }}</div>{% if o.instructions %}<div class="tag">{{ o.instructions }}</div>{% endif %}
+        <span class="badge b-{{ 'done' if o.status == 'completed' else ('cancelled' if o.status == 'stopped' else 'open') }}">{{ o.status }}</span></td>
+      <td>{% for rec in o.administrations %}<span class="badge b-{{ 'done' if rec.status == 'given' else 'pending' }}">{{ rec.given_at|dt }} {{ rec.status }}{% if rec.nurse %} · {{ rec.nurse.name }}{% endif %}</span> {% endfor %}
+        {% if open and o.status == 'active' %}<form method="post" action="{{ url_for('ward.record_dose', oid=o.id) }}" class="inline" style="margin-top:6px">{{ csrf() }}
+          <input name="note" placeholder="Reason / note" style="width:220px"><button class="btn small" name="status" value="given">Record dose given</button></form>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="grid g2">
+  <div class="card" id="orders"><h2>Medicine orders</h2>
+    <table>{% for o in orders %}<tr><td><b>{{ o.item.label }}</b> · {{ o.dose }} · {{ o.route }} · {{ o.frequency }}
+        <div class="tag">from {{ o.start_at|dt }}{% if o.end_at %} to {{ o.end_at|dt }}{% endif %} · {{ o.doctor.name if o.doctor }}</div></td>
+      <td><span class="badge b-{{ 'done' if o.status == 'completed' else ('cancelled' if o.status == 'stopped' else 'open') }}">{{ o.status }}</span></td>
+      <td class="right">{% if doctor and open and o.status == 'active' %}<form method="post" action="{{ url_for('ward.stop_order', oid=o.id) }}" onsubmit="return confirm('Stop this medicine?')">{{ csrf() }}<button class="btn small sec">Stop</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td class="muted">No orders yet.</td></tr>{% endfor %}</table>
+    {% if doctor and open %}
+    <form method="post" action="{{ url_for('ward.new_order', aid=a.id) }}" style="margin-top:12px">{{ csrf() }}
+      <label>New medicine order</label>
+      <select name="item_id">{% for i in items %}<option value="{{ i.id }}">{{ i.label }}{% if i.brand %} ({{ i.brand }}){% endif %} · stock {{ i.stock }}</option>{% endfor %}</select>
+      <div class="row">
+        <div><label>Dose</label><input name="dose" placeholder="e.g. 500 mg / 1 tab" required></div>
+        <div><label>Route</label><select name="route">{% for r in routes %}<option>{{ r }}</option>{% endfor %}</select></div>
+        <div><label>How often</label><select name="frequency">{% for code, f in frequencies.items() %}<option value="{{ code }}" {{ 'selected' if code == 'TDS' }}>{{ f[0] }}</option>{% endfor %}</select></div>
+        <div style="max-width:90px"><label>Days</label><input name="days" type="number" min="1" max="90" value="3"></div>
+        <div style="max-width:110px"><label>Qty (SOS/STAT)</label><input name="qty" type="number" min="1" value="1"></div>
+      </div>
+      <label>Instructions</label><input name="instructions" placeholder="e.g. after food; check BP before giving">
+      <p><button class="btn small">Add order and send to pharmacy</button></p>
+    </form>{% endif %}
+  </div>
+
+  <div class="card" id="vitals"><h2>Vitals</h2>
+    {% if trend|length > 1 %}
+    {% set W, H = 520, 140 %}{% set n = trend|length %}
+    {% set ns = namespace(t='', p='') %}
+    {% for v in trend %}{% set x = 30 + (loop.index0 * (W - 40) / (n - 1)) %}
+      {% if v.temp %}{% set ns.t = ns.t ~ ' ' ~ x|round(1) ~ ',' ~ (H - 10 - ((v.temp|float - 95) / 10 * (H - 20)))|round(1) %}{% endif %}
+      {% if v.pulse %}{% set ns.p = ns.p ~ ' ' ~ x|round(1) ~ ',' ~ (H - 10 - ((v.pulse - 40) / 120 * (H - 20)))|round(1) %}{% endif %}
+    {% endfor %}
+    <svg viewBox="0 0 {{ W }} {{ H }}" style="width:100%;height:auto;background:#fafcff;border:1px solid var(--line);border-radius:8px">
+      <line x1="30" x2="{{ W - 10 }}" y1="{{ H - 10 - (5.4 / 10 * (H - 20)) }}" y2="{{ H - 10 - (5.4 / 10 * (H - 20)) }}" stroke="#f1b6bc" stroke-dasharray="4 4"/>
+      <text x="4" y="{{ H - 10 - (5.4 / 10 * (H - 20)) + 4 }}" font-size="10" fill="#d93a46">100.4</text>
+      <polyline points="{{ ns.t }}" fill="none" stroke="#d93a46" stroke-width="2"/>
+      <polyline points="{{ ns.p }}" fill="none" stroke="#1f6fe5" stroke-width="2"/>
+    </svg>
+    <p class="tag"><span style="color:#d93a46">━ Temperature (95–105°F)</span> · <span style="color:#1f6fe5">━ Pulse (40–160)</span> · last {{ n }} readings</p>
+    {% endif %}
+    {% if open %}
+    <form method="post" action="{{ url_for('ward.vitals', aid=a.id) }}">{{ csrf() }}
+      <div class="row">
+        <div><label>Temp °F</label><input name="temp" inputmode="decimal"></div>
+        <div><label>Pulse</label><input name="pulse" inputmode="numeric"></div>
+        <div><label>BP sys</label><input name="bp_sys" inputmode="numeric"></div>
+        <div><label>BP dia</label><input name="bp_dia" inputmode="numeric"></div>
+        <div><label>Resp.</label><input name="rr" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div><label>SpO2 %</label><input name="spo2" inputmode="numeric"></div>
+        <div><label>Pain 0-10</label><input name="pain" inputmode="numeric"></div>
+        <div><label>Sugar mg/dL</label><input name="sugar" inputmode="numeric"></div>
+        <div><label>Intake ml</label><input name="intake_ml" inputmode="numeric"></div>
+        <div><label>Output ml</label><input name="output_ml" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div><label>Consciousness (AVPU)</label><select name="avpu"><option value="A">Alert</option><option value="C">New confusion</option>
+          <option value="V">Responds to voice</option><option value="P">Responds to pain</option><option value="U">Unresponsive</option></select></div>
+        <div><label>Oxygen</label><select name="on_oxygen"><option value="0">Room air</option><option value="1">On oxygen</option></select></div>
+      </div>
+      <p class="tag">Record RR, SpO2, BP, pulse and temperature together to get the NEWS2 early-warning score.</p>
+      <label>Note</label><input name="note">
+      <p><button class="btn small">Save vitals</button></p>
+    </form>{% endif %}
+    <table style="margin-top:8px">
+      <tr><th>Time</th><th>NEWS2</th><th>T</th><th>P</th><th>BP</th><th>RR</th><th>SpO2</th><th>Pain</th><th>Sugar</th><th>In/Out</th><th>By</th></tr>
+      {% for v in vitals[:12] %}<tr{% if v.abnormal %} style="background:#fdeff0"{% endif %}><td>{{ v.taken_at.strftime('%d %b %H:%M') }}</td>
+        <td>{% if v.news2 is not none %}<span class="badge {{ 'b-cancelled' if v.news2 >= 5 else ('b-pending' if v.news2 >= 1 else 'b-done') }}">{{ v.news2 }}</span>{% endif %}{% if v.on_oxygen %} <span class="tag">O2</span>{% endif %}{% if v.avpu and v.avpu != 'A' %} <span class="alert">{{ v.avpu }}</span>{% endif %}</td>
+        <td>{{ v.temp or '' }}</td><td>{{ v.pulse or '' }}</td>
+        <td>{% if v.bp_sys %}{{ v.bp_sys }}/{{ v.bp_dia or '' }}{% endif %}</td><td>{{ v.rr or '' }}</td><td>{{ v.spo2 or '' }}</td><td>{{ v.pain if v.pain is not none else '' }}</td><td>{{ v.sugar or '' }}</td>
+        <td>{{ v.intake_ml or '' }}{% if v.intake_ml or v.output_ml %}/{% endif %}{{ v.output_ml or '' }}</td><td class="tag">{{ v.nurse.name if v.nurse }}</td></tr>
+        {% if v.abnormal %}<tr style="background:#fdeff0"><td colspan="11"><span class="alert">{{ v.abnormal }}</span>{% if v.note %} · {{ v.note }}{% endif %}</td></tr>{% endif %}
+      {% else %}<tr><td colspan="11" class="muted">No vitals recorded yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card" id="notes"><h2>Nursing notes</h2>
+    {% if open %}<form method="post" action="{{ url_for('ward.note', aid=a.id) }}">{{ csrf() }}
+      <div class="row"><div style="max-width:160px"><label>Shift</label><select name="shift">{% for s in ['Morning','Evening','Night'] %}<option {{ 'selected' if s == shift }}>{{ s }}</option>{% endfor %}</select></div></div>
+      {% if handover %}<input type="hidden" name="from_ai" value="1"><p class="warn-box" style="margin:6px 0">AI handover draft below - check it against the chart before saving.</p>{% endif %}
+      <label>Note</label><textarea name="note" data-ai-tidy="admission:{{ a.id }}" placeholder="Condition, care given, events, handover points" required style="{{ 'min-height:220px' if handover }}">{{ handover }}</textarea>
+      <p><button class="btn small">Save note</button></p></form>
+      {% if ai_ready %}<form method="post" action="{{ url_for('ward.handover_ai', aid=a.id) }}" class="inline">{{ csrf() }}
+        <select name="hours" style="width:auto"><option value="8">last 8 h</option><option value="12" selected>last 12 h</option><option value="24">last 24 h</option></select>
+        <button class="btn small sec">AI: draft shift handover (SBAR)</button></form>{% endif %}{% endif %}
+    {% for n in notes %}<div style="border-top:1px solid var(--line);padding:8px 0"><b>{{ n.shift }}</b> · <span class="tag">{{ n.written_at|dt }} · {{ n.author.name if n.author }}{% if n.ai %} · from AI draft{% endif %}</span>
+      <div style="white-space:pre-wrap">{{ n.note }}</div></div>{% else %}<p class="muted">No notes yet.</p>{% endfor %}
+  </div>
+  <div>
+    <div class="card"><h2>Doctor's round notes</h2>
+      <table>{% for v in visits %}<tr><td>{{ v.started_at|dt }}</td><td>{{ v.doctor.name }}</td><td>{{ v.diagnosis }} {{ v.notes }}</td>
+        <td class="right"><a class="btn small sec" href="{{ url_for('opd.visit', vid=v.id) }}">Open</a></td></tr>
+      {% else %}<tr><td class="muted">No round notes yet.</td></tr>{% endfor %}</table></div>
+    <div class="card"><h2>Lab and imaging</h2>
+      <table>{% for o in labs %}<tr><td>{{ o.test.name }}</td><td>{{ o.result }} {{ o.test.unit if o.result }} {% if o.flag %}<span class="alert">{{ o.flag }}</span>{% endif %}</td><td><span class="badge b-{{ o.status }}">{{ o.status }}</span></td></tr>
+      {% else %}<tr><td class="muted">None.</td></tr>{% endfor %}</table></div>
+    <div class="card"><h2>Beds and bill</h2>
+      <table>{% for s in stays %}<tr><td>{{ s.bed.bed_no }} <span class="tag">{{ s.bed.bed_class }}</span></td><td>{{ s.start_at|dt }} – {{ s.end_at|dt or 'now' }}</td><td class="num">{{ s.rate|inr }}/day</td></tr>{% endfor %}</table>
+      {% if open and free_beds %}<form method="post" action="{{ url_for('ward.transfer', aid=a.id) }}" class="inline" style="margin-top:10px" onsubmit="return confirm('Move the patient to this bed?')">{{ csrf() }}
+        <select name="bed_id">{% for b in free_beds %}<option value="{{ b.id }}">{{ b.bed_no }} · {{ b.bed_class }} · {{ b.daily_rate|inr }}/day</option>{% endfor %}</select>
+        <button class="btn small sec">Transfer bed</button></form>{% endif %}
+      <p style="margin-top:10px">Running bill <b>{{ bill.number }}</b>: {{ bill.total|inr }} so far (bed days added at discharge){% if bill.paid %}, {{ bill.paid|inr }} paid{% endif %}.</p>
+    </div>
+    {% if family_on %}<div class="card" id="family"><h2>Family updates</h2>
+      <p class="tag">Attendants get short status texts (time, status, ward and bed or theatre, visiting hours) and a timeline link.
+        No diagnosis, procedure, result, medicine or bill amount is ever sent.</p>
+      {% for c in family_contacts %}<div style="border-top:1px solid #ddd;padding:8px 0">
+        <b>{{ c.name }}</b> {% if c.relation %}<span class="tag">{{ c.relation }}</span>{% endif %} · {{ c.phone }} · {{ 'Urdu' if c.lang == 'ur' else 'English' }}<br>
+        <span class="tag">Consent given by {{ 'patient' if c.consent_by == 'patient' else 'next of kin' }}: {{ c.consent_name }} · recorded {{ c.added_at|dt }}</span>
+        <input readonly value="{{ url_for('family.track', token=c.token, _external=True) }}" onclick="this.select()" style="width:100%;margin-top:4px" aria-label="Timeline link for {{ c.name }}">
+        <form method="post" action="{{ url_for('family.update', aid=a.id) }}" class="inline" onsubmit="return confirm('Remove this attendant? They will get no more updates.')">{{ csrf() }}
+          <input type="hidden" name="action" value="remove"><input type="hidden" name="contact_id" value="{{ c.id }}">
+          <button class="btn sec small">Remove</button></form>
+      </div>{% else %}<p>No attendants registered yet.</p>{% endfor %}
+      {% if open %}<form method="post" action="{{ url_for('family.update', aid=a.id) }}" style="border-top:1px solid #ddd;padding-top:8px">{{ csrf() }}
+        <input type="hidden" name="action" value="add">
+        <div class="grid g2">
+          <div><label>Attendant's name</label><input name="name" maxlength="120" required></div>
+          <div><label>Mobile (10 digits)</label><input name="phone" maxlength="20" required inputmode="tel"></div>
+          <div><label>Relation</label><input name="relation" maxlength="40" placeholder="e.g. son, wife"></div>
+          <div><label>Language for their texts</label><select name="lang"><option value="en">English</option><option value="ur">Urdu</option></select></div>
+          <div><label>Consent given by</label><select name="consent_by"><option value="patient">Patient</option><option value="next_of_kin">Next of kin</option></select></div>
+          <div><label>Name of the person who gave consent</label><input name="consent_name" maxlength="120" required></div>
+        </div>
+        <label class="check"><input type="checkbox" name="consent" value="1" required> Written consent for family updates is on file</label>
+        <button class="btn small" style="margin-top:6px">Add attendant</button>
+      </form>{% else %}<p class="tag">The patient has been discharged. Attendants can no longer be added; the link works for 24 hours.</p>{% endif %}
+    </div>{% endif %}
+  </div>
+</div>
+{% endblock %}

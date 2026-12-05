@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Users and roles</h1>
+<p class="sub">Each role only sees the screens it needs.</p>
+<div class="card"><h2>Add a user</h2>
+  <form method="post" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div><label>Username</label><input name="username" required></div>
+    <div><label>Full name</label><input name="name"></div>
+    <div><label>Password</label><input name="password" type="password" required minlength="8"></div>
+    <div><label>Role</label><select name="role">{% for r in roles %}<option>{{ r }}</option>{% endfor %}</select></div>
+    <div><label>Department</label><select name="department_id"><option value="">-</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+    <div><label>Consultation fee</label><input name="consult_fee" type="number" min="0" value="0"></div>
+    <div style="flex:0"><button class="btn">Add</button></div>
+  </form>
+</div>
+<div class="card"><table>
+  <tr><th>Username</th><th>Name</th><th>Role</th><th>Department</th><th class="num">Fee</th></tr>
+  {% for u in us %}<tr><td>{{ u.username }}</td><td>{{ u.name }}</td><td><span class="badge">{{ u.role }}</span></td><td>{{ u.dept or '' }}</td><td class="num">{{ u.consult_fee|inr if u.consult_fee }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Register a patient</h1>
+<p class="sub">Takes under a minute. A UHID (hospital ID) is created automatically.</p>
+<div class="card" style="max-width:760px">
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="row">
+      <div><label>Full name *</label><input name="name" value="{{ f.get('name','') }}" required></div>
+      <div><label>Mobile *</label><input name="phone" value="{{ f.get('phone','') }}" required></div>
+    </div>
+    <div class="row">
+      <div><label>Sex</label><select name="gender"><option value="F">Female</option><option value="M">Male</option><option value="O">Other</option></select></div>
+      <div><label>Date of birth</label><input type="date" name="dob" value="{{ f.get('dob','') }}"></div>
+      <div><label>ABHA number (optional)</label><input name="abha" value="{{ f.get('abha','') }}"></div>
+    </div>
+    <label>Address</label><input name="address" value="{{ f.get('address','') }}">
+    <label>Known allergies</label><input name="allergies" value="{{ f.get('allergies','') }}" placeholder="e.g. Penicillin">
+    <p><button class="btn">Register patient</button> <a class="btn sec" href="{{ url_for('patients') }}">Cancel</a></p>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Book a surgery</h1>
+<p class="sub"><a href="{{ url_for('ot.board') }}">← OT board</a> · Only admitted patients can be booked (for day-care surgery, admit the patient first).</p>
+<div class="card" style="max-width:900px">
+  <form method="post">{{ csrf() }}
+    <label>Patient (admitted)</label><select name="admission_id" required><option value="">Choose...</option>
+      {% for a in admitted %}<option value="{{ a.id }}" {{ 'selected' if sel_adm == a.id }}>{{ a.patient.name }} · {{ a.patient.uhid }} · {{ a.bed.ward }} {{ a.bed.bed_no }} · {{ a.reason }}</option>{% endfor %}</select>
+    <div class="row">
+      <div><label>Planned procedure</label><input name="procedure" required maxlength="200" value="{{ f.get('procedure','') }}" placeholder="e.g. Laparoscopic cholecystectomy"></div>
+      <div style="max-width:180px"><label>Side</label><select name="side">{% for x in sides %}<option {{ 'selected' if f.get('side') == x }}>{{ x }}</option>{% endfor %}</select></div>
+    </div>
+    <label>Pre-operative diagnosis</label><input name="pre_op_diagnosis" maxlength="255" value="{{ f.get('pre_op_diagnosis','') }}">
+    <div class="row">
+      <div><label>Theatre</label><select name="theatre_id" required>{% for t in theatres %}<option value="{{ t.id }}" {{ 'selected' if (f.get('theatre_id')|int) == t.id }}>{{ t.name }}</option>{% endfor %}</select></div>
+      <div><label>Date and time</label><input type="datetime-local" name="scheduled_at" required value="{{ f.get('scheduled_at','') }}"></div>
+      <div style="max-width:160px"><label>Expected minutes</label><input type="number" name="minutes" min="10" max="1440" value="{{ f.get('minutes', 60) }}"></div>
+      <div style="max-width:170px"><label>Priority</label><select name="priority">{% for x in priorities %}<option {{ 'selected' if f.get('priority') == x }}>{{ x }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="row">
+      <div><label>Surgeon</label><select name="surgeon_id" required>{% for d in doctors %}<option value="{{ d.id }}" {{ 'selected' if ((f.get('surgeon_id')|int) or me.id) == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+      <div><label>Assistant</label><input name="assistant" maxlength="120" value="{{ f.get('assistant','') }}"></div>
+      <div><label>Anaesthetist</label><select name="anaesthetist_id"><option value="">-</option>{% for d in doctors %}<option value="{{ d.id }}" {{ 'selected' if (f.get('anaesthetist_id')|int) == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+      <div><label>Anaesthesia</label><select name="anaesthesia">{% for x in anaesthesia %}<option {{ 'selected' if f.get('anaesthesia') == x }}>{{ x }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="row">
+      <div><label>Surgery charge (from the tariff)</label><select name="service_id"><option value="">- none -</option>{% for s in services %}<option value="{{ s.id }}" {{ 'selected' if (f.get('service_id')|int) == s.id }}>{{ s.name }} · {{ s.price|inr }}</option>{% endfor %}</select></div>
+      <div><label>Anaesthesia charge</label><select name="anaesthesia_service_id"><option value="">- none -</option>{% for s in services %}<option value="{{ s.id }}" {{ 'selected' if (f.get('anaesthesia_service_id')|int) == s.id }}>{{ s.name }} · {{ s.price|inr }}</option>{% endfor %}</select></div>
+    </div>
+    <label class="check"><input type="checkbox" name="consent" value="1" {{ 'checked' if f.get('consent') }}> <span>Written informed consent for this procedure is on file</span></label>
+    <label>Emergency override reason (only if the theatre or surgeon is already booked)</label><input name="override_reason" maxlength="200" value="{{ f.get('override_reason','') }}">
+    <p class="tag">Charges are added to the patient's bill automatically when the surgery is completed.</p>
+    <button class="btn">Book</button>
+  </form>
+</div>
+{% endblock %}

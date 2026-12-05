@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Purchase orders</h1>
+<p class="sub">Order from suppliers, then record the delivery under Goods received.</p>
+{% include "_pharmacy_tabs.html" %}
+{% if me.role in ('pharmacy','admin') %}
+<div class="card"><h2>New purchase order</h2>
+  <form method="post" action="{{ url_for('pharmacy.po_new') }}" class="row">{{ csrf() }}
+    <div><label>Supplier</label><select name="supplier_id">{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}{% if s.gstin %} · {{ s.gstin }}{% endif %}</option>{% else %}<option value="">Add suppliers under Master data first</option>{% endfor %}</select></div>
+    <div style="max-width:260px"><label>Start with</label><select name="fill"><option value="">An empty order</option><option value="low">All low-stock items</option></select></div>
+    <div style="flex:0 0 auto"><button class="btn">Create</button></div>
+  </form>
+</div>{% endif %}
+<div class="card"><table>
+  <tr><th>Number</th><th>Supplier</th><th>Created</th><th>Expected</th><th class="num">Lines</th><th class="num">Value (incl. GST)</th><th>Status</th></tr>
+  {% for p in pos %}<tr><td><a href="{{ url_for('pharmacy.po', poid=p.id) }}"><b>{{ p.number }}</b></a></td><td>{{ p.supplier.name }}</td><td>{{ p.created_at|d }}</td>
+    <td>{{ p.expected_date|d }}</td><td class="num">{{ p.lines|length }}</td><td class="num">{{ p.total|inr }}</td>
+    <td><span class="badge {{ {'draft':'b-pending','sent':'b-booked','partly received':'b-checked_in','received':'b-done','cancelled':'b-cancelled'}[p.status] }}">{{ p.status }}</span></td></tr>
+  {% else %}<tr><td colspan="7" class="muted">No purchase orders yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

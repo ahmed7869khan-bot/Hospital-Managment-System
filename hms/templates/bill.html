@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card pt">
+  <div><div class="name">Bill {{ b.number or '#' ~ b.id }} · {{ b.patient.name }}</div>
+    <div class="muted">{{ b.patient.uhid }} · {{ b.patient.phone }} · {{ 'Inpatient' if b.admission_id else 'Outpatient' }} · opened {{ b.created_at|dt }}</div></div>
+  <span class="badge b-{{ b.status }}">{{ b.status }}</span>
+  {% if b.finalised_at %}<span class="badge b-done">final · {{ b.finalised_at|dt }}</span>{% elif b.status != 'cancelled' %}<span class="badge b-pending">provisional</span>{% endif %}
+  {% if b.status == 'cancelled' %}<span class="alert">Cancelled: {{ b.cancel_reason }}</span>{% endif %}
+  <a class="btn" href="{{ url_for('print.bill', bid=b.id) }}" target="_blank">Print bill</a>
+  {% if b.items|selectattr('source','equalto','Pharmacy')|list %}<a class="btn sec" href="{{ url_for('print.pharmacy_invoice', bid=b.id) }}" target="_blank">GST pharmacy invoice</a>{% endif %}
+  {% if b.admission_id %}<a class="btn sec" href="{{ url_for('ipd.summary', aid=b.admission_id) }}">Discharge summary</a>{% endif %}
+  {% if adm and adm.status == 'admitted' %}<span class="badge b-admitted">still admitted · bed days are added at discharge</span>{% endif %}
+  {% if me.role in ('billing','admin') %}<a class="btn sec" href="{{ url_for('billing.check', bid=b.id) }}">Check for missed charges</a>
+    {% if not b.finalised_at and b.status != 'cancelled' %}<form method="post" action="{{ url_for('billing.finalise', bid=b.id) }}" onsubmit="return confirm('Finalise this bill? After this, reductions need a credit note.')">{{ csrf() }}<button class="btn">Finalise bill</button></form>{% endif %}{% endif %}
+</div>
+{% if pending %}<div class="warn-box"><b>Waiting for manager approval:</b>
+  {% for a in pending %}<div>{{ kinds[a.kind] }} · {{ a.amount|inr }}{% if a.item %} · {{ a.item.description }}{% endif %} · "{{ a.reason }}" · asked by {{ a.requester.name }} {{ a.requested_at|dt }}</div>{% endfor %}</div>{% endif %}
+<div class="grid g2">
+  <div class="card"><h2>Charges</h2>
+    <table>
+      <tr><th>From</th><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr>
+      {% for i in b.items %}{% set rev = i.reversed %}<tr style="{{ 'text-decoration:line-through;color:#9aa3b2' if rev }}"><td><span class="badge">{{ i.source }}</span></td>
+        <td>{{ i.description }}<div class="tag">{{ i.created_at|dt }}{% if i.credit_note_no %} · credit note {{ i.credit_note_no }}{% endif %}</div></td>
+        <td class="num">{{ i.qty|qty }}</td><td class="num">{{ i.unit_price|inr }}</td><td class="num">{{ i.amount|inr }}</td></tr>
+      {% else %}<tr><td colspan="5" class="muted">No charges yet.</td></tr>{% endfor %}
+      <tr><td colspan="4" class="right"><b>Total</b></td><td class="num big">{{ b.total|inr }}</td></tr>
+      <tr><td colspan="4" class="right">Paid</td><td class="num">{{ b.paid|inr }}</td></tr>
+      <tr><td colspan="4" class="right"><b>Balance</b></td><td class="num big">{{ b.balance|inr }}</td></tr>
+    </table>
+    {% if me.role in ('billing','admin') and b.status != 'cancelled' %}
+    <details style="margin-top:12px"><summary class="btn sec small">Cancel a line, discount, refund or cancel bill (needs approval)</summary>
+      <form method="post" action="{{ url_for('billing.request_adjustment', bid=b.id) }}" style="margin-top:10px">{{ csrf() }}
+        <div class="row">
+          <div><label>Request</label><select name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+          <div><label>Line (for "Cancel a line")</label><select name="item_id"><option value="">-</option>
+            {% for i in b.items if can_cancel_line(i)[0] %}<option value="{{ i.id }}">{{ i.description }} · {{ i.amount|inr }}</option>{% endfor %}</select></div>
+          <div style="max-width:150px"><label>Amount (discount / refund)</label><input name="amount" type="number" step="0.01" min="0" value="{{ credit if credit > 0 else '' }}"></div>
+        </div>
+        <div class="row">
+          <div><label>Refund mode / reference</label><div class="row" style="gap:6px"><select name="mode">{% for m in modes if m != 'Insurance' %}<option>{{ m }}</option>{% endfor %}</select><input name="reference" placeholder="UPI / cheque no."></div></div>
+          <div><label>Reason *</label><input name="reason" required minlength="5" placeholder="e.g. test not done, staff concession, duplicate charge"></div>
+        </div>
+        <p class="tag">A manager must approve. Medicines are reversed through a pharmacy return.{% if credit > 0 %} <b>The patient paid {{ credit|inr }} more than the bill - request a refund.</b>{% endif %}</p>
+        <button class="btn sec">Send for approval</button>
+      </form></details>{% endif %}
+    {% if me.role in ('billing','admin') and services and b.status != 'cancelled' %}
+    <form method="post" action="{{ url_for('billing.add_charge', bid=b.id) }}" class="row" style="margin-top:12px">{{ csrf() }}
+      <div><label>Add a service charge</label><select name="service_id">{% for s in services %}<option value="{{ s.id }}">{{ s.name }} · {{ s.price|inr }}</option>{% endfor %}</select></div>
+      <div style="max-width:90px"><label>Qty</label><input name="qty" type="number" value="1" min="1"></div>
+      <div style="flex:0"><button class="btn sec">Add</button></div>
+    </form>{% endif %}
+  </div>
+  <div>
+    {% if b.balance > 0 and b.status != 'cancelled' and me.role in ('billing','reception','admin') %}
+    <div class="card"><h2>Take payment</h2>
+      <form method="post" action="{{ url_for('billing.pay', bid=b.id) }}" class="row">{{ csrf() }}
+        <div><label>Amount</label><input name="amount" type="number" step="0.01" min="0.01" max="{{ b.balance }}" value="{{ b.balance }}"></div>
+        <div><label>Mode</label><select name="mode">{% for m in modes %}<option>{{ m }}</option>{% endfor %}</select></div>
+        <div><label>Reference (UPI / card / cheque no.)</label><input name="reference"></div>
+        <div style="flex:0"><button class="btn">Record payment</button></div>
+      </form>
+    </div>{% endif %}
+    {% if pay_ready and b.balance > 0 and b.status != 'cancelled' and me.role in ('billing','reception','admin') %}
+    <div class="card"><h2>Online payment (UPI / card) {% if pay_test %}<span class="badge b-pending">TEST MODE</span>{% endif %}</h2>
+      <form method="post" action="{{ url_for('billing.paylink', bid=b.id) }}" class="row" style="align-items:flex-end">{{ csrf() }}
+        <div style="max-width:180px"><label>Amount</label><input name="amount" type="number" step="0.01" min="1" max="{{ b.balance }}" value="{{ b.balance }}"></div>
+        <div style="flex:0"><button class="btn sec">Send payment link</button></div></form>
+      {% if links %}<table style="margin-top:8px">{% for l in links %}<tr><td class="tag">{{ l.created_at|dt }}</td><td>{{ l.amount|inr }}</td>
+        <td><a href="{{ l.short_url }}" target="_blank" rel="noopener">{{ l.short_url }}</a></td><td><span class="badge {{ 'b-done' if l.status == 'paid' else 'b-pending' }}">{{ l.status.replace('_',' ') }}</span></td></tr>{% endfor %}</table>
+        <form method="post" action="{{ url_for('billing.paylink_check', bid=b.id) }}" style="margin-top:6px">{{ csrf() }}<button class="btn small">Check payment</button>
+          <span class="tag">Asks Razorpay directly; a payment is recorded only from Razorpay's answer.</span></form>{% endif %}
+    </div>{% endif %}
+    <div class="card"><h2>Payments</h2>
+      <table>{% for p in b.payments %}<tr><td>{{ p.number or '#' ~ p.id }}<div class="tag">{{ p.paid_at|dt }}</div></td><td>{{ 'Refund · ' if p.amount < 0 }}{{ p.mode }}</td><td>{{ p.reference }}</td><td class="num">{{ p.amount|inr }}</td>
+        <td class="right"><a class="btn small sec" href="{{ url_for('print.receipt', pid=p.id) }}" target="_blank">{{ 'Refund voucher' if p.amount < 0 else 'Receipt' }}</a></td></tr>
+      {% else %}<tr><td class="muted">No payments yet.</td></tr>{% endfor %}</table>
+    </div>
+    {% if b.adjustments %}<div class="card"><h2>Requests and approvals</h2>
+      <table>{% for a in b.adjustments %}<tr><td>{{ kinds[a.kind] }}<div class="tag">{{ a.requested_at|dt }} · {{ a.requester.name }}</div></td><td>{{ a.amount|inr }}</td>
+        <td>{{ a.reason }}{% if a.decision_note %}<div class="tag">{{ a.decision_note }}</div>{% endif %}</td>
+        <td><span class="badge b-{{ 'done' if a.status == 'approved' else 'cancelled' if a.status == 'rejected' else 'pending' }}">{{ a.status }}</span>
+          {% if a.decider %}<div class="tag">{{ a.decider.name }}</div>{% endif %}
+          {% if a.credit_note_no %}<a class="btn small sec" href="{{ url_for('print.credit_note', aid=a.id) }}" target="_blank">Credit note</a>{% endif %}</td></tr>{% endfor %}</table>
+    </div>{% endif %}
+    {% if me.role in ('billing','admin','management') %}
+    <div class="card"><h2>Insurance / TPA</h2>
+      {% if b.payer %}<p><b>{{ b.payer.name }}</b>{% if b.policy_no %} · policy {{ b.policy_no }}{% endif %}{% if b.claim_status %} · <span class="badge b-{{ b.claim_status.replace(' ', '_') }}">{{ b.claim_status }}</span>{% endif %}
+        {% if b.package %}<br>Package: {{ b.package.code }} {{ b.package.name }}{% endif %}</p>{% else %}<p class="muted">Self-pay.</p>{% endif %}
+      <a class="btn sec" href="{{ url_for('insurance.case', bid=b.id) }}">Open insurance desk</a>
+      <p class="tag">Insurer, policy, rate card, package, pre-authorisation, documents, claim and settlement.</p>
+    </div>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "print/base.html" %}
+{% block doc %}
+<div class="doc-title">Discharge summary</div>
+<table class="info"><tr>
+  <td><table class="info">
+    <tr><td class="k">Patient</td><td><b>{{ p.name }}</b></td></tr>
+    <tr><td class="k">UHID</td><td>{{ p.uhid }}</td></tr>
+    <tr><td class="k">Age / sex</td><td>{{ p.age }} / {{ p.gender }}</td></tr>
+    {% if p.allergies %}<tr><td class="k">Allergies</td><td class="flag">{{ p.allergies }}</td></tr>{% endif %}
+  </table></td>
+  <td><table class="info">
+    <tr><td class="k">Admitted</td><td>{{ a.admitted_at|dt }}</td></tr>
+    <tr><td class="k">Discharged</td><td>{{ a.discharged_at|dt or 'not yet discharged' }}</td></tr>
+    <tr><td class="k">Ward / bed</td><td>{{ a.bed.ward }} · {{ a.bed.bed_no }}</td></tr>
+    <tr><td class="k">Consultant</td><td>{{ a.doctor.name }}</td></tr>
+  </table></td>
+</tr></table>
+<div class="sec">Reason for admission</div><div>{{ a.reason or '-' }}</div>
+<div class="sec">Final diagnosis</div><div class="pre">{{ a.final_diagnosis or '-' }}</div>
+{% set coded = coded_for_admission(a) %}{% if coded %}<table class="grid" style="margin-top:4px"><tr><th style="width:14%">ICD-10</th><th>Diagnosis</th></tr>
+{% for d in coded %}<tr><td><b>{{ d.code }}</b></td><td>{{ d.title }}{% if d.is_primary %} (primary){% endif %}</td></tr>{% endfor %}</table>{% endif %}
+<div class="sec">Course in hospital</div><div class="pre">{{ a.hospital_course or '-' }}</div>
+{% if labs %}<div class="sec">Key investigations</div>
+<table class="grid"><tr><th>Test</th><th>Result</th><th>Date</th></tr>
+{% for o in labs %}<tr><td>{{ o.test.name }}</td><td>{{ o.result }} {{ o.test.unit }} {% if o.flag %}<span class="flag">{{ o.flag }}</span>{% endif %}</td><td>{{ o.reported_at|d }}</td></tr>{% endfor %}</table>{% endif %}
+<div class="sec">Condition at discharge</div><div>{{ a.discharge_condition or '-' }}</div>
+<div class="sec">Medicines to continue</div><div class="pre">{{ a.discharge_meds or '-' }}</div>
+<div class="sec">Advice</div><div class="pre">{{ a.discharge_advice or '-' }}</div>
+<div class="sec">Follow-up</div><div>{{ a.follow_up or '-' }}</div>
+<p class="muted" style="margin-top:12px">In an emergency, or if symptoms get worse, come to the hospital at once.</p>
+<div class="sign"><div>Patient / attendant</div><div>{{ (a.summary_author or a.doctor).name }}<br>{% if (a.summary_author or a.doctor).registration_no %}Reg. no. {{ (a.summary_author or a.doctor).registration_no }}{% else %}Treating doctor{% endif %}</div></div>
+{% endblock %}

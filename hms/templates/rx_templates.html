@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>My templates</h1>
+<p class="sub">Favourite prescriptions. Make one from any visit: prescribe as usual, then "Save this visit as a template". Shared templates are visible to all doctors.</p>
+{% for t, meds, tests in rows %}<div class="card"><h2>{{ t.name }} {% if t.shared %}<span class="badge b-done">shared</span>{% endif %}
+  <span class="tag">{{ t.owner.name }} · used {{ t.uses or 0 }} times</span></h2>
+  {% if t.diagnosis %}<p><b>Diagnosis:</b> {{ t.diagnosis }}</p>{% endif %}
+  {% if meds %}<table>{% for item, m in meds %}<tr><td>{{ item.label if item else '(medicine removed)' }}</td><td>{{ m.dose }} · {{ m.frequency }} · {{ m.days }}d · qty {{ m.qty }}</td></tr>{% endfor %}</table>{% endif %}
+  {% if tests %}<p><b>Tests:</b> {{ tests|map(attribute='name')|join(', ') }}</p>{% endif %}
+  {% if t.advice %}<p><b>Advice:</b> <span class="pre">{{ t.advice }}</span></p>{% endif %}
+  {% if t.owner_id == me.id or me.role == 'admin' %}<form method="post" class="inline">{{ csrf() }}<input type="hidden" name="template_id" value="{{ t.id }}">
+    <button class="btn small sec" name="action" value="share">{{ 'Stop sharing' if t.shared else 'Share with all doctors' }}</button>
+    <button class="btn small sec" name="action" value="delete" onclick="return confirm('Delete this template?')">Delete</button></form>{% endif %}
+</div>{% else %}<div class="card"><p class="muted">No templates yet.</p></div>{% endfor %}
+{% endblock %}

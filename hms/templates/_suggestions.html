@@ -1,0 +1,55 @@
+{# Protocol + AI suggestions panel. Needs: protocols (list), apply_url(protocol_id), consult (AIConsult|None),
+   ai (dict from ai.view_suggestions or None), ai_ready (bool), can_order (bool), ai_url #}
+{% if protocols or ai_ready or consult %}
+<div class="card" id="suggest" style="border-left:5px solid var(--teal)">
+  <h2>Suggestions for this diagnosis</h2>
+  <p class="tag">Suggestions only. You decide: untick anything that does not fit this patient. Every order is checked for allergy, duplicates and interactions.</p>
+  {% for p in protocols %}
+  <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">
+    <b>Protocol: {{ p.name }}</b> <span class="tag">{{ p.code }} · approved by {{ p.approver.name if p.approver }}</span>
+    {% if p.guidance %}<div class="warn-box" style="white-space:pre-wrap;margin-top:6px">{{ p.guidance }}</div>{% endif %}
+    {% if can_order %}
+    <form method="post" action="{{ apply_url(p.id) }}">{{ csrf() }}
+      {% for line in p.items %}<label class="check"><input type="checkbox" name="line" value="{{ line.id }}" {{ 'checked' if line.preselect }}>
+        <span>{% if line.kind == 'test' %}Test: <b>{{ line.test.name }}</b>{% else %}<b>{{ line.item.label }}</b> {{ line.dose }} · {{ line.route }} · {{ line.frequency }}{% if line.days %} · {{ line.days }} days{% endif %}{% endif %}
+          {% if line.instructions %}<span class="tag"> · {{ line.instructions }}</span>{% endif %}</span></label>{% endfor %}
+      <p><button class="btn small">Order ticked items</button></p>
+    </form>{% endif %}
+  </div>
+  {% endfor %}
+
+  {% if ai_ready or consult %}
+  <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <b>AI clinical assistant</b>
+      {% if ai_ready and can_order %}<form method="post" action="{{ ai_url }}" style="flex:0 0 auto" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').innerText='Asking AI (up to a minute)...'">{{ csrf() }}
+        <button class="btn small sec">{{ 'Ask AI again' if consult else 'Ask AI for suggestions' }}</button></form>{% endif %}
+    </div>
+    <p class="tag">Sends age, sex, allergies, vitals, symptoms, diagnosis, notes, lab results and current medicines, without the patient's name, UHID, phone or address.</p>
+    {% if consult and consult.status != 'ok' %}<div class="flash error">AI could not answer: {{ consult.error }}</div>{% endif %}
+    {% if ai %}
+      <p class="tag">Answer from {{ consult.requested_at|dt }} · asked by {{ consult.doctor.name if consult.doctor }}</p>
+      {% if ai.summary %}<p>{{ ai.summary }}</p>{% endif %}
+      {% if ai.red_flags %}<div class="flash error"><b>Red flags:</b> {{ ai.red_flags|join('; ') }}</div>{% endif %}
+      {% if ai.differential %}<table><tr><th>Possible condition</th><th>Likelihood</th><th>Why</th></tr>
+        {% for d in ai.differential %}<tr><td><b>{{ d.condition }}</b></td><td><span class="badge {{ {'high':'b-cancelled','moderate':'b-pending','low':'b-booked'}.get(d.likelihood, '') }}">{{ d.likelihood }}</span></td><td class="tag">{{ d.reasoning }}</td></tr>{% endfor %}</table>{% endif %}
+      {% if can_order and (ai.tests or ai.medicines) %}
+      <form method="post" action="{{ url_for('ai.order', cid=consult.id) }}" style="margin-top:10px">{{ csrf() }}
+        {% for t in ai.tests %}<label class="check"><input type="checkbox" name="test" value="{{ t.test.id }}"><span>Test: <b>{{ t.test.name }}</b> <span class="tag">· {{ t.reason }}</span></span></label>{% endfor %}
+        {% for m in ai.medicines %}<label class="check"><input type="checkbox" name="med" value="{{ loop.index0 }}" {{ 'disabled' if not m.item }}>
+          <span><b>{{ m.item.label if m.item else m.generic_name ~ ' ' ~ m.strength }}</b> {{ m.dose }} · {{ m.route }} · {{ m.frequency }}{% if m.days %} · {{ m.days }} days{% endif %}
+            <span class="tag">· {{ m.reason }}</span>{% if m.caution %} <span class="alert">{{ m.caution }}</span>{% endif %}
+            {% if not m.item %}<span class="alert">not in the hospital's medicine list</span>{% endif %}
+            {% for w in m.warnings %}<span class="alert">{{ w }}</span>{% endfor %}</span></label>{% endfor %}
+        <p><button class="btn small">Order ticked items</button> <span class="tag">Nothing is ordered until you tick it and press this button.</span></p>
+      </form>{% endif %}
+      {% if ai.unmatched_tests %}<p class="tag">Also suggested, not in your test list: {{ ai.unmatched_tests|join(', ') }}</p>{% endif %}
+      {% if ai.non_drug_care %}<p><b>Care advice:</b> {{ ai.non_drug_care|join('; ') }}</p>{% endif %}
+      {% if ai.missing_information %}<p class="tag"><b>Would help to know:</b> {{ ai.missing_information|join('; ') }}</p>{% endif %}
+      {% if ai.protocol_match %}<p class="tag">Matches your protocol: {{ ai.protocol_match }}</p>{% endif %}
+      <p class="tag">AI can be wrong. Check doses against the patient's age, weight, kidney and liver function, pregnancy and local guidelines.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}

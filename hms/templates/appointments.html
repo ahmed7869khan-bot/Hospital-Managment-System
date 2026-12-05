@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Appointments</h1>
+<p class="sub">Book from the patient's page, then check patients in here when they arrive.</p>
+<div class="card row">
+  <form class="inline" method="get"><label style="margin:0">Date</label><input type="date" name="date" value="{{ d.isoformat() }}"><button class="btn sec">Show</button></form>
+  {% if me.role in ('reception','admin') %}<div style="flex:0 0 auto;min-width:0;white-space:nowrap"><a class="btn" href="{{ url_for('patients.index') }}">Find patient to book</a>
+    <a class="btn sec" href="{{ url_for('patients.new') }}">Register new patient</a></div>{% endif %}
+</div>
+<div class="card">
+  <table>
+    <tr><th>Time</th><th>Token</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Status</th><th></th></tr>
+    {% for a in aps %}
+    <tr><td>{{ a.time }}</td><td class="big">{{ a.token or '' }}</td>
+      <td><a href="{{ url_for('patients.detail', pid=a.patient_id) }}"><b>{{ a.patient.name }}</b></a><div class="tag">{{ a.patient.uhid }} · {{ a.patient.phone }}</div></td>
+      <td>{{ a.doctor.name }}<div class="tag">{{ a.doctor.department.name if a.doctor.department }}</div></td><td>{{ a.reason }}
+        {% if a.mode == 'Video' %}<div><span class="badge b-in_consult">video</span>
+          {% if video_invite(a) %}<a class="btn small sec" href="{{ video_invite(a) }}" target="_blank" rel="noopener">Send link on WhatsApp</a>{% endif %}
+          <a class="tag" href="{{ a.video_url }}" target="_blank" rel="noopener">video room</a></div>{% endif %}</td>
+      <td><span class="badge b-{{ a.status }}">{{ a.status.replace('_',' ') }}</span></td>
+      <td class="right">{% if a.status == 'booked' and me.role in ('reception','admin') %}
+        <form method="post" action="{{ url_for('opd.checkin', aid=a.id) }}" style="display:inline">{{ csrf() }}<button class="btn small">Check in</button></form>
+        <form method="post" action="{{ url_for('opd.cancel', aid=a.id) }}" style="display:inline" onsubmit="return confirm('Cancel this appointment?')">{{ csrf() }}<button class="btn small sec">Cancel</button></form>
+      {% elif a.token and me.role in ('reception','admin') %}<a class="btn small sec" href="{{ url_for('print.token', aid=a.id, auto=1) }}" target="_blank">Token slip</a>
+      {% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">No appointments on this date.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

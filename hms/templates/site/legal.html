@@ -1,0 +1,10 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ title }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(title) }}
+<section class="ws-sec"><div class="wrap" style="max-width:860px"><div class="ws-box">
+  {% for para in lines(text) %}<p>{{ para }}</p>{% endfor %}
+  <p class="muted">{{ hospital_name }}{% if s.address %} · {{ s.address }}{% endif %}{% if s.phone %} · {{ s.phone }}{% endif %}{% if s.email %} · {{ s.email }}{% endif %}</p>
+</div></div></section>
+{% endblock %}

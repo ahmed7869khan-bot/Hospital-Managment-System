@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Insurance claims</h1>
+<p class="sub">Bills with an insurer / TPA. Open a bill to manage its pre-authorisation, documents and claim.
+  Rate cards and packages: <a href="{{ url_for('admin.master_list', key='payer_rates') }}">rate cards</a> · <a href="{{ url_for('admin.master_list', key='payer_packages') }}">packages</a>.</p>
+{% if pending_pa %}<div class="card"><h2>Pre-authorisations waiting for the insurer ({{ pending_pa|length }})</h2>
+  <table><tr><th>Bill</th><th>Insurer</th><th>Type</th><th class="num">Requested</th><th>Status</th><th>Waiting</th></tr>
+  {% for p in pending_pa %}<tr><td><a href="{{ url_for('insurance.case', bid=p.bill_id) }}#preauth">#{{ p.bill_id }}</a></td><td>{{ p.payer.name }}</td><td>{{ p.kind }}</td>
+    <td class="num">{{ p.requested_amount|inr }}</td><td><span class="badge b-pending">{{ p.status }}</span></td>
+    <td>{% if p.submitted_at %}{{ ((today - p.submitted_at).total_seconds() // 3600)|int }} h{% endif %}</td></tr>{% endfor %}</table></div>{% endif %}
+<div class="card">
+  <div class="ws-filter" style="justify-content:flex-start;margin-bottom:12px"><a class="btn small {{ '' if not status else 'sec' }}" href="{{ url_for('insurance.index') }}">All</a>
+    {% for s in states %}<a class="btn small {{ '' if status == s else 'sec' }}" href="{{ url_for('insurance.index', status=s) }}">{{ s }}</a>{% endfor %}</div>
+  <table><tr><th>Bill</th><th>Patient</th><th>Insurer / TPA</th><th class="num">Bill total</th><th class="num">Claimed</th><th class="num">Approved</th><th class="num">Settled</th><th>Status</th><th>Age</th></tr>
+  {% for b in bills %}<tr><td><a href="{{ url_for('insurance.case', bid=b.id) }}"><b>{{ b.number }}</b></a></td><td>{{ b.patient.name }}<div class="tag">{{ b.patient.uhid }}</div></td>
+    <td>{{ b.payer.name }}<div class="tag">{{ b.policy_no or b.member_id }}</div></td><td class="num">{{ b.total|inr }}</td>
+    <td class="num">{{ b.claim_amount|inr if b.claim_amount }}</td><td class="num">{{ b.approved_amount|inr if b.approved_amount is not none }}</td>
+    <td class="num">{{ b.settled_amount|inr if b.settled_amount }}</td><td><span class="badge b-{{ (b.claim_status or 'Prepared').replace(' ', '_') }}">{{ b.claim_status or 'Prepared' }}</span></td>
+    <td class="tag">{% if b.claim_submitted_at and not b.claim_settled_at %}{{ (today - b.claim_submitted_at).days }} days since submitted{% endif %}</td></tr>
+  {% else %}<tr><td colspan="9" class="muted">No insurance bills.</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

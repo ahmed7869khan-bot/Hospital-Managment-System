@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Patient messages</h1>
+<p class="sub">{% if provider %}SMS gateway is on: messages are sent automatically; any that failed wait here.{% else %}
+  No SMS gateway yet: send each message with WhatsApp (opens WhatsApp with the text ready), then press <b>Sent</b>.{% endif %}</p>
+<div class="card"><form method="post" action="{{ url_for('messages.reminders') }}" class="inline">{{ csrf() }}
+  <button class="btn sec">Prepare reminders for tomorrow ({{ tomorrow.strftime('%d %b') }})</button></form>
+  <span class="tag">Also runs by itself every evening when the scheduled task is set up.</span></div>
+<div class="card"><h2>To send ({{ waiting|length }})</h2>
+  <table><tr><th>Made</th><th>Patient / mobile</th><th>Type</th><th>Message</th><th></th></tr>
+  {% for m in waiting %}{% set link = wa(m.to, m.text) %}<tr><td class="tag">{{ m.created_at|dt }}</td>
+    <td><b>{{ m.patient.name if m.patient }}</b><div class="tag">{{ m.to }}</div>{% if m.error %}<div class="alert" style="font-size:11px">SMS failed: {{ m.error[:80] }}</div>{% endif %}</td>
+    <td>{{ kinds.get(m.kind, m.kind) }}</td><td style="max-width:420px" dir="auto">{{ m.text }}</td>
+    <td class="right" style="white-space:nowrap">{% if link %}<a class="btn small" href="{{ link }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+      <form method="post" action="{{ url_for('messages.mark', mid=m.id, action='sent') }}" class="inline">{{ csrf() }}<button class="btn small sec">Sent</button></form>
+      <form method="post" action="{{ url_for('messages.mark', mid=m.id, action='cancel') }}" class="inline">{{ csrf() }}<button class="btn small sec">Skip</button></form></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Nothing to send.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>History</h2>
+  <table>{% for m in done %}<tr><td class="tag">{{ (m.sent_at or m.created_at)|dt }}</td><td>{{ m.patient.name if m.patient }} · {{ m.to }}</td><td>{{ kinds.get(m.kind, m.kind) }}</td>
+    <td><span class="badge {{ 'b-done' if m.status == 'sent' else 'b-cancelled' }}">{{ m.status }}</span> {{ m.channel }}</td></tr>
+  {% else %}<tr><td class="muted">No messages yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

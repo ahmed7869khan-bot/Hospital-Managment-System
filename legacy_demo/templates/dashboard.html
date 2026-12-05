@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Management dashboard</h1>
+<p class="sub">Live figures for today, {{ today }}. Demo data.</p>
+<div class="kpis">
+  <div class="kpi"><div class="l">Appointments today</div><div class="v">{{ k.appts }}</div><div class="s">{{ k.waiting }} waiting · {{ k.seen }} seen</div></div>
+  <div class="kpi"><div class="l">Beds occupied</div><div class="v">{{ k.occ_pct }}%</div><div class="s">{{ k.beds_occ }} of {{ k.beds_total }} beds</div></div>
+  <div class="kpi"><div class="l">Billed today</div><div class="v">{{ k.billed|inr }}</div><div class="s">every service, auto-billed</div></div>
+  <div class="kpi"><div class="l">Collected today</div><div class="v">{{ k.collected|inr }}</div><div class="s">{{ k.outstanding|inr }} still open</div></div>
+  <div class="kpi"><div class="l">Lab pending</div><div class="v">{{ k.lab_pending }}</div><div class="s">ordered, not reported</div></div>
+  <div class="kpi"><div class="l">Prescriptions pending</div><div class="v">{{ k.rx_pending }}</div><div class="s">waiting at pharmacy</div></div>
+  <div class="kpi"><div class="l">Low-stock items</div><div class="v">{{ k.low_stock }}</div><div class="s">at or below reorder level</div></div>
+  <div class="kpi"><div class="l">Insurance claims open</div><div class="v">{{ k.claims }}</div><div class="s">prepared or submitted</div></div>
+</div>
+<div class="grid g2">
+  <div class="card">
+    <h2>Billed per day · last 14 days</h2>
+    <div class="bars">
+      {% for d in days %}
+      <div class="bar {{ 'today' if loop.last }}" title="{{ d.label }}: {{ d.billed|inr }}">
+        <b>{{ (d.billed/1000)|round(1) }}k</b><i style="height: {{ (d.billed / maxb * 100)|round(1) }}%"></i><span>{{ d.label[:2] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <h2>OPD visits per day · last 14 days</h2>
+    <div class="bars">
+      {% for d in days %}
+      <div class="bar {{ 'today' if loop.last }}" title="{{ d.label }}: {{ d.visits }} visits">
+        <b>{{ d.visits }}</b><i style="height: {{ (d.visits / maxv * 100)|round(1) }}%"></i><span>{{ d.label[:2] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<div class="grid g2">
+  <div class="card">
+    <h2>Revenue by source · last 14 days</h2>
+    {% set top = sources[0].s if sources else 1 %}
+    <table>{% for s in sources %}
+      <tr><td style="width:120px">{{ s.source }}</td><td><div class="hbar"><i style="width: {{ (s.s/top*100)|round(1) }}%"></i></div></td><td class="num">{{ s.s|inr }}</td></tr>
+    {% endfor %}</table>
+  </div>
+  <div class="card">
+    <h2>Visits by department · last 14 days</h2>
+    {% set topd = depts[0].n if depts else 1 %}
+    <table>{% for d in depts %}
+      <tr><td style="width:200px">{{ d.name }}</td><td><div class="hbar"><i style="width: {{ (d.n/topd*100)|round(1) }}%"></i></div></td><td class="num">{{ d.n }}</td></tr>
+    {% endfor %}</table>
+  </div>
+</div>
+{% endblock %}

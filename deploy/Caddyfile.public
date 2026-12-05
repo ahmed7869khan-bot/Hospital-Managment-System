@@ -1,0 +1,17 @@
+# Public website on the internet with a free automatic certificate (Let's Encrypt).
+# Needs: a domain (e.g. www.cmchospital.in) whose DNS points to the hospital's public IP, and the router forwarding
+# ports 80 and 443 to this server. Only the public website and staff login are reachable from outside;
+# consider keeping the staff app LAN-only (see docs/GO_LIVE.md, "Public website").
+www.cmchospital.in, cmchospital.in {
+	encode gzip
+	# staff pages only from inside the hospital network (remove these lines to allow remote staff access over HTTPS)
+	@staff_outside {
+		not remote_ip private_ranges
+		path /staff* /admin* /patients* /appointments* /visits* /ipd* /lab* /pharmacy* /billing* /claims* /ot* /ai* /print* /dashboard* /protocols* /icd* /dx* /visit/* /admission/*
+	}
+	respond @staff_outside "Staff pages are available only inside the hospital." 403
+	reverse_proxy 127.0.0.1:8000
+	request_body {
+		max_size 25MB
+	}
+}

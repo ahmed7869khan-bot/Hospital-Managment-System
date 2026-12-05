@@ -1,0 +1,9 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Offers and camps') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Offers and camps'), photo=stock('checkup')) }}
+<section class="ws-sec"><div class="wrap">
+  {% if offers %}{% include "site/_offers.html" %}{% else %}<div class="ws-empty">{{ t('No offers right now. Please check again soon.') }}</div>{% endif %}
+</div></section>
+{% endblock %}

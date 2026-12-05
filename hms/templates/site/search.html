@@ -1,0 +1,15 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Search') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Search')) }}
+<section class="ws-sec"><div class="wrap">
+  <form class="ws-search"><input name="q" value="{{ q }}" placeholder="{{ t('Doctor, specialty, treatment or test') }}" autofocus><button class="ws-btn">{{ t('Search') }}</button></form>
+  {% if q %}
+    {% if depts %}<h2 class="ws-cat">{{ t('Specialties') }}</h2><div class="ws-grid" style="margin-bottom:30px">{% for d in depts %}{{ p.spec_card(d) }}{% endfor %}</div>{% endif %}
+    {% if docs %}<h2 class="ws-cat">{{ t('Doctors') }}</h2><div class="ws-docs" style="margin-bottom:30px">{% for d in docs %}{{ p.doc_card(d) }}{% endfor %}</div>{% endif %}
+    {% if packs %}<h2 class="ws-cat">{{ t('Health packages') }}</h2><div class="ws-packs">{% for k in packs %}{{ p.pack_card(k) }}{% endfor %}</div>{% endif %}
+    {% if not depts and not docs and not packs %}<div class="ws-empty">{{ t('No results.') }}</div>{% endif %}
+  {% endif %}
+</div></section>
+{% endblock %}

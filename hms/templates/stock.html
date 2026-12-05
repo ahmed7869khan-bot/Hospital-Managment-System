@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Stock and expiry</h1>
+<p class="sub">Stock value at purchase cost: <b>{{ value|inr }}</b>. "Expiring" means within {{ soon_days }} days. Expired stock is never dispensed.</p>
+{% include "_pharmacy_tabs.html" %}
+<div class="card row" style="align-items:center">
+  <div style="flex:0 0 auto">{% for v, l in [('all','All'),('low','Low stock'),('expiring','Expiring soon'),('expired','Expired')] %}
+    <a class="btn small {{ '' if view == v else 'sec' }}" href="{{ url_for('pharmacy.stock', view=v, q=q) }}">{{ l }}</a>{% endfor %}</div>
+  <form method="get" class="inline"><input type="hidden" name="view" value="{{ view }}"><input name="q" value="{{ q }}" placeholder="Search medicine" style="width:240px"><button class="btn sec small">Search</button></form>
+  {% if me.role in ('pharmacy','admin') %}<form method="post" action="{{ url_for('pharmacy.po_new') }}" class="inline" style="flex:0 0 auto">{{ csrf() }}<input type="hidden" name="fill" value="low">
+    <select name="supplier_id">{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+    <button class="btn small">Order low stock</button></form>{% endif %}
+</div>
+<div class="card"><table>
+  <tr><th>Code</th><th>Medicine</th><th class="num">Usable</th><th class="num">Reorder at</th><th class="num">Expiring</th><th class="num">Expired</th><th>Next expiry</th><th class="num">Value</th><th></th></tr>
+  {% for r in rows %}{% set it = r.item %}
+  <tr><td>{{ it.code }}</td><td><b>{{ it.label }}</b><div class="tag">{{ it.brand }}{% if it.schedule %} · Sch {{ it.schedule }}{% endif %}</div></td>
+    <td class="num">{% if r.low %}<span class="alert">{{ r.usable }}</span>{% else %}{{ r.usable }}{% endif %}</td><td class="num">{{ it.reorder_level }}</td>
+    <td class="num">{% if r.expiring %}<span class="badge b-pending">{{ r.expiring }}</span>{% endif %}</td>
+    <td class="num">{% if r.expired %}<span class="badge b-cancelled">{{ r.expired }}</span>{% endif %}</td>
+    <td>{{ r.next_exp|d }}</td><td class="num">{{ r.value|inr }}</td>
+    <td class="right"><a class="btn small sec" href="{{ url_for('pharmacy.item', iid=it.id) }}">Batches</a></td></tr>
+  {% else %}<tr><td colspan="9" class="muted">Nothing to show.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

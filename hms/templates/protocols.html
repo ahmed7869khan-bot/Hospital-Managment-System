@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Disease protocols</h1>
+<p class="sub">Standard plans per disease, written by your doctors. When a doctor's diagnosis matches an <b>approved</b> protocol,
+its tests and medicines are offered on the visit screen and the inpatient chart. The doctor always chooses what to order.</p>
+{% if me.role in ('doctor','admin') %}
+<div class="card"><h2>New protocol</h2>
+  <form method="post" action="{{ url_for('protocols.create') }}" class="row">{{ csrf() }}
+    <div style="max-width:140px"><label>Code</label><input name="code" placeholder="DENGUE-A" required></div>
+    <div><label>Disease / condition</label><input name="name" placeholder="Dengue fever (adult)" required></div>
+    <div><label>Diagnosis words that trigger it (comma-separated)</label><input name="keywords" placeholder="dengue, dhf"></div>
+    <div style="max-width:140px"><label>Used in</label><select name="setting"><option>Both</option><option>OPD</option><option>IPD</option></select></div>
+    <div style="flex:0 0 auto"><button class="btn">Create</button></div>
+  </form>
+</div>{% endif %}
+<div class="card"><table>
+  <tr><th>Code</th><th>Disease</th><th>Trigger words</th><th>Used in</th><th>Lines</th><th>Status</th><th></th></tr>
+  {% for p in protocols %}<tr><td>{{ p.code }}</td><td><b>{{ p.name }}</b></td><td class="tag">{{ p.keywords }}</td><td>{{ p.setting }}</td><td>{{ p.items|length }}</td>
+    <td><span class="badge {{ {'approved':'b-done','draft':'b-pending','retired':'b-cancelled'}[p.status] }}">{{ p.status }}</span>
+      {% if p.approved_at %}<div class="tag">by {{ p.approver.name }} · {{ p.approved_at|d }}</div>{% endif %}</td>
+    <td class="right"><a class="btn small sec" href="{{ url_for('protocols.edit', pid=p.id) }}">{{ 'Edit' if me.role in ('doctor','admin') else 'View' }}</a></td></tr>
+  {% else %}<tr><td colspan="7" class="muted">No protocols yet. Your senior doctors can create them here; the admin approves them.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Operation theatre · {{ day.strftime('%A %d %b %Y') }}</h1>
+<p class="sub"><a href="{{ url_for('ot.board', day=prev_day.isoformat()) }}">← Previous day</a> ·
+  <a href="{{ url_for('ot.board') }}">Today</a> · <a href="{{ url_for('ot.board', day=next_day.isoformat()) }}">Next day →</a>
+  {% if me.role in ('doctor','admin') %} · <a class="btn small" href="{{ url_for('ot.book') }}">Book a surgery</a>{% endif %}</p>
+{% if not theatres %}<div class="warn-box">No theatres yet. The admin adds them in Master data > Operation theatres.</div>{% endif %}
+<div class="grid" style="grid-template-columns:repeat({{ [theatres|length, 1]|max }}, minmax(260px, 1fr))">
+  {% for t in theatres %}<div class="card"><h2>{{ t.name }} <span class="tag">{{ t.code }}</span></h2>
+    {% for s in by_theatre[t.id] %}
+      <a href="{{ url_for('ot.case', sid=s.id) }}" class="bed" style="display:block;margin-bottom:10px;text-decoration:none;color:inherit;{{ 'border-left:4px solid var(--red)' if s.priority == 'Emergency' else 'border-left:4px solid var(--amber)' if s.priority == 'Urgent' else '' }}">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b>{{ s.scheduled_at.strftime('%H:%M') }}–{{ s.ends_at.strftime('%H:%M') }}</b>
+          <span class="badge b-{{ {'scheduled':'booked','in_progress':'in_consult','completed':'done','cancelled':'cancelled'}[s.status] }}">{{ s.status.replace('_',' ') }}</span></div>
+        <div><b>{{ s.procedure }}</b>{% if s.side and s.side != 'Not applicable' %} ({{ s.side }}){% endif %}</div>
+        <div class="tag">{{ s.patient.name }} · {{ s.patient.age }}/{{ s.patient.gender }} · {{ s.admission.bed.ward }} {{ s.admission.bed.bed_no }}</div>
+        <div class="tag">{{ s.surgeon.name }}{% if s.anaesthetist %} · {{ s.anaesthetist.name }}{% endif %} · {{ s.anaesthesia }}{% if s.priority != 'Elective' %} · <b>{{ s.priority }}</b>{% endif %}</div>
+        {% if s.status in ('scheduled','in_progress') %}<div class="tag">Checklist: {% for st in steps %}{{ '✓' if step_done(s, st) else '○' }} {{ st.replace('_',' ') }}{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
+        {% if s.status == 'cancelled' %}<div class="tag">Cancelled: {{ s.cancel_reason }}</div>{% endif %}
+      </a>
+    {% else %}<p class="muted">Free all day.</p>{% endfor %}
+  </div>{% endfor %}
+</div>
+{% endblock %}

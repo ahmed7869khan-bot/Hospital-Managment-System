@@ -1,0 +1,21 @@
+{% extends "print/base.html" %}
+{% block doc %}
+{% set refund = p.amount < 0 %}
+<div class="doc-title">{{ 'Refund voucher' if refund else 'Payment receipt' }}</div>
+<table class="info">
+  <tr><td class="k">{{ 'Voucher no.' if refund else 'Receipt no.' }}</td><td><b>{{ p.number or '#' ~ p.id }}</b></td></tr>
+  <tr><td class="k">Date</td><td>{{ p.paid_at|dt }}</td></tr>
+  <tr><td class="k">Patient</td><td><b>{{ b.patient.name }}</b> · {{ b.patient.uhid }}</td></tr>
+  <tr><td class="k">Against bill</td><td>{{ b.number or '#' ~ b.id }}</td></tr>
+  <tr><td class="k">Mode</td><td>{{ p.mode }}{% if p.reference %} · {{ p.reference }}{% endif %}</td></tr>
+  <tr><td class="k">{{ 'Refunded' if refund else 'Amount' }}</td><td style="font-size:{{ '15px' if size == '80mm' else '18px' }}"><b>₹ {{ '%.2f'|format(p.amount|abs|float) }}</b></td></tr>
+</table>
+<div class="words">{{ words }}</div>
+<table class="info" style="margin-top:8px">
+  <tr><td class="k">Bill total</td><td class="num">₹ {{ '%.2f'|format(b.total|float) }}</td></tr>
+  <tr><td class="k">Paid so far</td><td class="num">₹ {{ '%.2f'|format(b.paid|float) }}</td></tr>
+  <tr><td class="k"><b>Balance</b></td><td class="num"><b>₹ {{ '%.2f'|format(b.balance|float) }}</b></td></tr>
+</table>
+{% if refund %}<div class="sign"><div>Paid by{% if p.receiver %}: {{ p.receiver.name }}{% endif %}</div><div>Received by patient / attendant</div></div>
+{% else %}<div class="sign"><div>Received by{% if p.receiver %}: {{ p.receiver.name }}{% endif %}</div></div>{% endif %}
+{% endblock %}

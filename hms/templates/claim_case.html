@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block content %}
+{% set staff = me.role in ('billing','admin') %}
+{% set locked = b.claim_status in ('Submitted','Approved','Partially approved','Settled') %}
+<div class="card pt">
+  <div><div class="name">Insurance desk · {{ b.number }}</div>
+    <div class="muted">{{ b.patient.name }} · {{ b.patient.uhid }} · {{ 'Inpatient' if b.admission_id else 'Outpatient' }} · total {{ b.total|inr }} · paid {{ b.paid|inr }} · balance {{ b.balance|inr }}
+      {% if b.finalised_at %} · <b>final</b>{% else %} · provisional{% endif %}</div></div>
+  {% if b.claim_status %}<span class="badge b-{{ b.claim_status.replace(' ', '_') }}">{{ b.claim_status }}</span>{% endif %}
+  <a class="btn sec" href="{{ url_for('billing.bill', bid=b.id) }}">Back to the bill</a>
+  <a class="btn sec" href="{{ url_for('print.bill', bid=b.id) }}" target="_blank">Print bill</a>
+  {% if b.admission_id %}<a class="btn sec" href="{{ url_for('print.discharge', aid=b.admission_id) }}" target="_blank">Discharge summary</a>{% endif %}
+</div>
+
+<div class="grid g2">
+  <div class="card"><h2>1. Insurer and policy</h2>
+    <form method="post" action="{{ url_for('insurance.set_payer', bid=b.id) }}">{{ csrf() }}
+      <div class="row"><div><label>Insurer / TPA / scheme</label><select name="payer_id" {{ 'disabled' if locked or not staff }}><option value="">Self-pay (no insurer)</option>
+        {% for p in payers %}<option value="{{ p.id }}" {{ 'selected' if b.payer_id == p.id }}>{{ p.name }} ({{ p.type }})</option>{% endfor %}</select></div></div>
+      <div class="row"><div><label>Policy number</label><input name="policy_no" value="{{ b.policy_no or '' }}" {{ 'disabled' if locked or not staff }}></div>
+        <div><label>Member / card ID</label><input name="member_id" value="{{ b.member_id or '' }}" {{ 'disabled' if locked or not staff }}></div></div>
+      {% if staff and not locked %}<button class="btn small">Save</button>{% endif %}
+    </form>
+    {% if b.payer %}<p class="tag" style="margin-top:8px">{{ 'Pre-authorisation required.' if b.payer.preauth_required else 'No pre-authorisation needed.' }}
+      {% if required %}Documents: {{ required|join(', ') }}{% endif %}</p>{% endif %}
+    <p class="tag">Diagnosis codes: {% for d in coded %}<b>{{ d.code }}</b> {{ d.title }}{{ '; ' if not loop.last }}{% else %}<span class="alert">none - ask the doctor to code the diagnosis</span>{% endfor %}</p>
+  </div>
+
+  <div class="card"><h2>2. Rate card and package</h2>
+    {% if not b.payer %}<p class="muted">Set the insurer first.</p>{% else %}
+      {% if rate_diffs %}<p>{{ rate_diffs|length }} line(s) have a different {{ b.payer.name }} rate:</p>
+        <table>{% for i, r in rate_diffs %}<tr><td>{{ i.description }}</td><td class="num">{{ i.unit_price|inr }} → <b>{{ r|inr }}</b></td></tr>{% endfor %}</table>
+        {% if staff and not locked %}<form method="post" action="{{ url_for('insurance.apply_rates', bid=b.id) }}">{{ csrf() }}<button class="btn small">Apply insurer rates</button></form>{% endif %}
+      {% else %}<p class="tag">All lines are at the insurer's rate (or it has no rate card). New charges use the rate card automatically.</p>{% endif %}
+      <h2 style="margin-top:14px">Package</h2>
+      {% if b.package %}<p><b>{{ b.package.code }}</b> {{ b.package.name }} · {{ b.package.rate|inr }}{% if b.package.los_days %} · {{ b.package.los_days }} days{% endif %}</p>
+      {% elif packages and staff and not locked %}
+        <form method="post" action="{{ url_for('insurance.apply_package', bid=b.id) }}">{{ csrf() }}
+          <select name="package_id">{% for k in packages %}<option value="{{ k.id }}">{{ k.code }} · {{ k.name }} · {{ k.rate|inr }}</option>{% endfor %}</select>
+          <p class="tag">Tick the charges this package covers (others stay payable by the patient or as extras):</p>
+          {% for i in b.items if i.amount > 0 and i.ref_type not in ('package','in_package','rate_adj') and not i.reversed %}
+            <label class="check" style="margin:2px 0"><input type="checkbox" name="item" value="{{ i.id }}" {{ 'checked' if i.source != 'Pharmacy' }}> <span>{{ i.description }} · {{ i.amount|inr }}</span></label>{% endfor %}
+          <button class="btn small" style="margin-top:8px">Apply package</button></form>
+      {% else %}<p class="tag">No packages for this insurer. Add them in <a href="{{ url_for('admin.master_list', key='payer_packages') }}">Master data</a>.</p>{% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" id="preauth"><h2>3. Pre-authorisation</h2>
+  {% for p in preauths %}<div class="bed" style="margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>{{ p.kind }} · requested {{ p.requested_amount|inr }}{% if p.approved_amount %} · approved {{ p.approved_amount|inr }}{% endif %}</b>
+      <span><span class="badge b-{{ p.status.replace(' ', '_') }}">{{ p.status }}</span> {% if p.ref_no %}ref {{ p.ref_no }}{% endif %}</span></div>
+    {% if p.query_note %}<div class="warn-box" style="margin:6px 0">Insurer query: {{ p.query_note }}</div>{% endif %}
+    <form method="post" action="{{ url_for('insurance.update_preauth', pid=p.id) }}">{{ csrf() }}
+      {% set editable = p.status in ('Draft','Query raised') and staff %}
+      <div class="row"><div><label>Diagnosis</label><input name="diagnosis" value="{{ p.diagnosis }}" {{ '' if editable else 'disabled' }}></div>
+        <div><label>Planned procedure / treatment</label><input name="procedure" value="{{ p.procedure }}" {{ '' if editable else 'disabled' }}></div></div>
+      <label>Medical justification {% if p.justification_ai %}<span class="tag">(drafted by AI - a doctor must check it)</span>{% endif %}</label>
+      <textarea name="justification" style="min-height:110px" {{ '' if editable else 'disabled' }}>{{ p.justification }}</textarea>
+      {% if staff %}<div class="row" style="align-items:flex-end">
+        <div><label>Status</label><select name="status">{% for s in pa_states %}<option {{ 'selected' if p.status == s }}>{{ s }}</option>{% endfor %}</select></div>
+        <div><label>Approved amount</label><input name="approved_amount" type="number" step="0.01" min="0" value="{{ p.approved_amount or '' }}"></div>
+        <div><label>Insurer ref. no.</label><input name="ref_no" value="{{ p.ref_no }}"></div>
+        <div><label>Insurer's query</label><input name="query_note" value="{{ p.query_note }}"></div>
+        <div style="flex:0"><button class="btn small">Save</button></div></div>{% endif %}
+    </form>
+    {% if editable and ai_ready %}<form method="post" action="{{ url_for('insurance.preauth_ai', pid=p.id) }}" style="margin-top:6px">{{ csrf() }}
+      <button class="btn small sec">AI: draft the justification from the medical record</button></form>{% endif %}
+    <p class="tag">Created {{ p.created_at|dt }} by {{ p.author.name if p.author }}{% if p.submitted_at %} · submitted {{ p.submitted_at|dt }}{% endif %}{% if p.decided_at %} · decided {{ p.decided_at|dt }}{% endif %}</p>
+  </div>{% else %}<p class="muted">No pre-authorisation yet.</p>{% endfor %}
+  {% if staff and b.payer and not locked %}<details><summary class="btn small sec">New pre-authorisation request</summary>
+    <form method="post" action="{{ url_for('insurance.new_preauth', bid=b.id) }}" style="margin-top:10px">{{ csrf() }}
+      <div class="row"><div style="max-width:170px"><label>Type</label><select name="kind"><option>Initial</option><option>Enhancement</option><option>Final</option></select></div>
+        <div style="max-width:200px"><label>Amount to request</label><input name="requested_amount" type="number" step="0.01" min="1" required></div>
+        <div><label>Planned procedure / treatment</label><input name="procedure"></div></div>
+      <label>Diagnosis (blank = the ICD-10 codes)</label><input name="diagnosis">
+      <button class="btn small">Create draft</button></form></details>{% endif %}
+</div>
+
+<div class="card" id="docs"><h2>4. Claim documents</h2>
+  {% if required %}<p class="tag">{{ b.payer.name }} asks for: {{ required|join(', ') }}</p>{% endif %}
+  <table>{% for d in docs %}<tr><td>{{ d.doc_type }}</td><td><a href="{{ url_for('insurance.doc', did=d.id) }}" target="_blank">{{ d.filename }}</a> <span class="tag">{{ (d.size / 1024)|round|int }} KB</span></td>
+    <td class="tag">{{ d.uploader.name if d.uploader }} · {{ d.uploaded_at|dt }}</td>
+    <td class="right">{% if staff and not locked %}<form method="post" action="{{ url_for('insurance.delete_doc', did=d.id) }}" class="inline">{{ csrf() }}<button class="btn small sec">Remove</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td class="muted">No documents uploaded.</td></tr>{% endfor %}</table>
+  {% if staff and not locked %}<form method="post" action="{{ url_for('insurance.upload', bid=b.id) }}" enctype="multipart/form-data" class="row" style="margin-top:10px">{{ csrf() }}
+    <div><label>Document</label><select name="doc_type">{% for t in doc_types %}<option>{{ t }}</option>{% endfor %}</select></div>
+    <div><label>File (PDF, JPEG or PNG, up to 10 MB)</label><input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required></div>
+    <div style="flex:0"><button class="btn small">Upload</button></div></form>{% endif %}
+</div>
+
+<div class="grid g2">
+  <div class="card" id="check"><h2>5. Check before submitting</h2>
+    <table>{% for c in checks %}<tr><td><span class="badge {{ 'b-cancelled' if c.level == 'block' else 'b-pending' }}">{{ 'must fix' if c.level == 'block' else 'check' }}</span></td><td>{{ c.text }}</td></tr>
+    {% else %}<tr><td><span class="badge b-done">ok</span> The automatic checks found nothing.</td></tr>{% endfor %}</table>
+    {% if staff and ai_ready and b.payer %}<form method="post" action="{{ url_for('insurance.ai_check', bid=b.id) }}" style="margin-top:10px">{{ csrf() }}
+      <button class="btn sec small">AI: pre-check this claim for rejection risks</button></form>{% endif %}
+    {% if ai_check %}<div style="margin-top:12px"><b>AI review</b> <span class="tag">{{ ai_last.requested_at|dt }}</span>
+      <p>{% if ai_check.ready_to_submit %}<span class="badge b-done">looks ready</span>{% else %}<span class="badge b-cancelled">not ready</span>{% endif %}</p>
+      {% if ai_check.missing_documents %}<p><b>Missing documents:</b> {{ ai_check.missing_documents|join('; ') }}</p>{% endif %}
+      {% for r in ai_check.risks %}<div style="margin:4px 0"><span class="badge {{ 'b-cancelled' if r.severity == 'high' else 'b-pending' }}">{{ r.severity }}</span> {{ r.issue }}<div class="tag">Fix: {{ r.fix }}</div></div>{% endfor %}
+      {% if ai_check.likely_non_payable %}<p><b>Likely not paid by the insurer (collect from the patient):</b> {{ ai_check.likely_non_payable|join('; ') }}</p>{% endif %}
+      <p class="tag">Only de-identified data is sent: no name, UHID, phone, policy or bill numbers.</p></div>
+    {% elif ai_last and ai_last.status != 'ok' %}<p class="tag">{{ ai_last.error }}</p>{% endif %}
+  </div>
+
+  <div class="card" id="claim"><h2>6. Claim and settlement</h2>
+    {% if b.payer %}
+    <p>Status: <b>{{ b.claim_status or 'Prepared' }}</b>{% if b.claim_amount %} · claimed {{ b.claim_amount|inr }}{% endif %}{% if b.approved_amount is not none %} · approved {{ b.approved_amount|inr }}{% endif %}
+      {% if b.settled_amount %} · settled {{ b.settled_amount|inr }}{% endif %}{% if b.deduction_note %}<br><span class="tag">Note: {{ b.deduction_note }}</span>{% endif %}</p>
+    {% if staff %}
+      {% if b.claim_status in ('', 'Prepared', 'Query raised', None) %}
+      <form method="post" action="{{ url_for('insurance.claim', bid=b.id) }}" class="row" style="align-items:flex-end">{{ csrf() }}<input type="hidden" name="action" value="submit">
+        <div><label>Claim amount</label><input name="claim_amount" type="number" step="0.01" value="{{ b.claim_amount or b.total }}"></div>
+        <div><label>Claim / pre-auth ref.</label><input name="claim_ref" value="{{ b.claim_ref or '' }}"></div>
+        <div style="flex:0"><button class="btn small">Submit claim</button></div></form>{% endif %}
+      {% if b.claim_status == 'Submitted' %}
+      <form method="post" action="{{ url_for('insurance.claim', bid=b.id) }}" class="row" style="align-items:flex-end">{{ csrf() }}<input type="hidden" name="action" value="decision">
+        <div><label>Insurer decision</label><select name="status"><option>Approved</option><option>Partially approved</option><option>Rejected</option></select></div>
+        <div><label>Approved amount</label><input name="approved_amount" type="number" step="0.01"></div>
+        <div><label>Deductions / reason</label><input name="note"></div>
+        <div style="flex:0"><button class="btn small">Save decision</button></div></form>
+      <form method="post" action="{{ url_for('insurance.claim', bid=b.id) }}" class="row" style="align-items:flex-end;margin-top:8px">{{ csrf() }}<input type="hidden" name="action" value="query">
+        <div><label>Insurer raised a query</label><input name="note" placeholder="What they asked for"></div>
+        <div style="flex:0"><button class="btn small sec">Record query</button></div></form>{% endif %}
+      {% if b.claim_status in ('Approved', 'Partially approved') %}
+      <form method="post" action="{{ url_for('insurance.claim', bid=b.id) }}" class="row" style="align-items:flex-end">{{ csrf() }}<input type="hidden" name="action" value="settle">
+        <div><label>Amount received</label><input name="settled_amount" type="number" step="0.01" value="{{ [b.approved_amount or 0, b.balance]|min }}"></div>
+        <div><label>UTR / NEFT reference</label><input name="utr"></div>
+        <div><label>Deductions note</label><input name="note" value="{{ b.deduction_note or '' }}"></div>
+        <div style="flex:0"><button class="btn small">Record settlement</button></div></form>
+      <p class="tag">Anything the insurer does not pay stays as balance for the patient.</p>{% endif %}
+    {% endif %}
+    {% else %}<p class="muted">Self-pay bill.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

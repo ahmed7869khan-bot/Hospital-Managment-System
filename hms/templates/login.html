@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Log in · {{ hospital_name }}{% endblock %}
+{% block public_page %}
+{% set cross %}<svg width="20" height="20" viewBox="0 0 20 20"><path d="M7 1h6v6h6v6h-6v6H7v-6H1V7h6z" fill="#fff"/></svg>{% endset %}
+<div class="hp">
+  <div class="hp-top"><div class="in">
+    {% if site.phone %}<div class="it"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1f6fe5" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>{{ site.phone }}</div>{% endif %}
+    {% if site.email %}<div class="it"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1f6fe5" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>{{ site.email }}</div>{% endif %}
+  </div></div>
+
+  <div class="hp-nav"><div class="in">
+    <div class="hp-logo">{% if site.has_logo %}<img src="{{ url_for('auth.branding', kind='logo') }}" alt="">{% else %}<div class="mark">{{ cross }}</div>{% endif %}<span>{{ hospital_name }}</span></div>
+    <div class="links"><span>Staff portal</span><a class="btn btn-pill" href="#login">Log in</a></div>
+  </div></div>
+
+  <div class="hp-hero"><div class="in">
+    <div>
+      <div class="eyebrow">{{ site.eyebrow }}</div>
+      <h1 class="hp-title">{{ site.title }}</h1>
+      <p class="hp-lead">{{ site.lead }}</p>
+      <div class="hp-card" id="login">
+        <h2>Staff log in</h2>
+        <p class="muted" style="margin:0 0 6px;font-size:14px">Hospital Management System</p>
+        {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+        <form method="post">{{ csrf() }}
+          <label>Username</label><input name="username" autofocus required autocomplete="username">
+          <label>Password</label><input name="password" type="password" required autocomplete="current-password">
+          <button class="btn">Log in</button>
+        </form>
+        <p class="muted" style="font-size:12.5px;margin:12px 0 0">Forgot your password or locked out? Ask the system administrator. Log out when you leave the computer.</p>
+      </div>
+    </div>
+    <div class="hp-art{{ ' wide' if site.has_hero }}" aria-hidden="true">
+      <div class="dots"></div>
+      <div class="sq-blue"></div>
+      <div class="photo">
+        {% if site.has_hero %}<img src="{{ url_for('auth.branding', kind='hero') }}" alt="">
+        {% elif site.picture == 'cross' %}<div class="ph"><svg width="190" height="190" viewBox="0 0 20 20"><path d="M7 1h6v6h6v6h-6v6H7v-6H1V7h6z" fill="#ffffff" fill-opacity=".85"/></svg></div>
+        {% elif site.picture in ('doctors', 'consultation') %}<img class="illus" src="{{ url_for('static', filename='img/' ~ site.picture ~ '.svg') }}" alt="">
+        {% else %}{% set ph = {'photo_talk': ('PSYCH.jpg', '30% center'), 'photo_corridor': ('corridor.jpg', 'center')}.get(site.picture, ('checkup.jpg', '52% center')) %}
+        <img src="{{ url_for('static', filename='img/photos/' ~ ph[0]) }}" style="object-position:{{ ph[1] }}" alt="">{% endif %}
+      </div>
+      <div class="sq-cyan"></div>
+      <div class="sq-navy"></div>
+      <div class="dots b"></div>
+    </div>
+  </div></div>
+
+  <div class="hp-strip"><div class="in"><div class="bar">
+    <div class="col"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></div>
+      <div><h3>Contact Us</h3><p>{{ site.phone or 'Phone not set' }}<br>{{ site.email or site.address }}</p></div></div>
+    <div class="col"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <div><h3>Open Hours</h3><p>{% for line in site.hours.split('\n') %}{{ line }}<br>{% endfor %}</p></div></div>
+    <div class="col"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></div>
+      <div><h3>Services</h3><p>{% for line in site.services.split('\n') %}{{ line }}<br>{% endfor %}</p></div></div>
+    <a class="round" href="#login" aria-label="Log in"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></a>
+  </div></div></div>
+
+  <div class="hp-foot">{{ site.address }}{% if site.address %} · {% endif %}For hospital staff only. Patient information is confidential.</div>
+</div>
+{% endblock %}

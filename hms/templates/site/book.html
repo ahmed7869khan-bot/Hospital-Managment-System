@@ -1,0 +1,16 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Book appointment') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Book appointment')) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-two">
+  <div class="ws-box">{{ p.flashes() }}{{ p.book_form(f, depts, doctors, sel_dept, sel_doc, today, packs=packs, sel_pack=sel_pack, sources=sources) }}</div>
+  <aside class="ws-side">
+    <div class="ws-box dark"><h2>{{ t('Emergency 24 x 7') }}</h2><p>{{ t('For an emergency do not book online. Call us or come straight to the hospital.') }}</p>
+      {% if s.emergency %}<a class="ws-btn ghost" href="tel:{{ s.emergency }}">{{ s.emergency }}</a>{% endif %}</div>
+    <div class="ws-box"><h2>{{ t('Open hours') }}</h2><p style="white-space:pre-line;margin:0">{{ s.hours }}</p>
+      {% if s.whatsapp %}<p><a class="ws-btn wa" href="https://wa.me/{{ s.whatsapp }}" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>{{ t('WhatsApp') }}</a></p>{% endif %}</div>
+    <div class="ws-box"><h2>{{ t('Are you a doctor?') }}</h2><p>{{ t('Refer your patient to our specialists.') }}</p><a class="ws-btn line" href="{{ url_for('site.refer') }}">{{ t('Refer a patient') }}</a></div>
+  </aside>
+</div></div></section>
+{% endblock %}

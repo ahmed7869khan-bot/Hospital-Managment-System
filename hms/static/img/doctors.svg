@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" role="img" aria-label="Illustration of a team of doctors">
+  <!-- background shapes -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8f1ff"/><stop offset="1" stop-color="#c9dcfb"/></linearGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9eef6"/></linearGradient>
+  </defs>
+  <rect width="640" height="520" fill="url(#bg)"/>
+  <circle cx="320" cy="250" r="210" fill="#ffffff" opacity=".55"/>
+  <g fill="#ffffff" opacity=".7"><rect x="510" y="70" width="18" height="54" rx="3"/><rect x="492" y="88" width="54" height="18" rx="3"/></g>
+  <g fill="#1f6fe5" opacity=".18"><rect x="78" y="96" width="12" height="36" rx="2"/><rect x="66" y="108" width="36" height="12" rx="2"/></g>
+  <path d="M40 430 Q120 380 200 420" stroke="#1f6fe5" stroke-opacity=".15" stroke-width="10" fill="none" stroke-linecap="round"/>
+
+  <!-- LEFT: male doctor in blue scrubs with tablet -->
+  <g transform="translate(70 120)">
+    <path d="M10 400 Q10 250 60 225 L150 225 Q200 250 200 400 Z" fill="#2b6fd6"/>
+    <path d="M78 225 L105 270 L132 225 Z" fill="#1d55ad"/>
+    <rect x="88" y="190" width="34" height="42" rx="12" fill="#b9825d"/>
+    <ellipse cx="105" cy="150" rx="52" ry="58" fill="#c88f69"/>
+    <path d="M52 140 Q50 88 105 86 Q160 88 158 140 Q150 112 105 112 Q62 112 52 140 Z" fill="#2a1f1b"/>
+    <ellipse cx="86" cy="152" rx="5" ry="6" fill="#2a1f1b"/><ellipse cx="124" cy="152" rx="5" ry="6" fill="#2a1f1b"/>
+    <path d="M90 178 Q105 188 120 178" stroke="#7a4a35" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M78 136 L96 134 M114 134 L132 136" stroke="#2a1f1b" stroke-width="4" stroke-linecap="round"/>
+    <!-- arm + tablet -->
+    <path d="M150 260 Q190 300 168 330 L130 320" fill="#2b6fd6"/>
+    <rect x="100" y="290" width="70" height="92" rx="8" fill="#0f2550" transform="rotate(-8 135 336)"/>
+    <rect x="108" y="300" width="54" height="70" rx="4" fill="#7fb2ff" transform="rotate(-8 135 336)"/>
+    <path d="M118 340 l10 -14 10 18 10 -24 8 16" stroke="#ffffff" stroke-width="3" fill="none" transform="rotate(-8 135 336)"/>
+    <ellipse cx="160" cy="330" rx="13" ry="11" fill="#c88f69"/>
+  </g>
+
+  <!-- RIGHT: senior doctor with glasses, white coat, holding folder -->
+  <g transform="translate(400 128)">
+    <path d="M0 392 Q0 248 50 222 L140 222 Q190 248 190 392 Z" fill="url(#coat)" stroke="#d6deea" stroke-width="2"/>
+    <path d="M70 222 L95 300 L120 222 Z" fill="#3a8f6b"/>
+    <path d="M50 222 L95 330 L60 392 L20 392 Z" fill="#f3f6fb" opacity=".9"/>
+    <path d="M140 222 L95 330 L130 392 L170 392 Z" fill="#f3f6fb" opacity=".9"/>
+    <rect x="78" y="186" width="34" height="42" rx="12" fill="#e2b28f"/>
+    <ellipse cx="95" cy="148" rx="50" ry="56" fill="#efc4a2"/>
+    <path d="M45 150 Q40 84 95 84 Q152 86 146 150 Q140 108 95 106 Q54 108 45 150 Z" fill="#9aa1ab"/>
+    <rect x="66" y="140" width="24" height="18" rx="6" fill="none" stroke="#2f3a4a" stroke-width="3"/>
+    <rect x="100" y="140" width="24" height="18" rx="6" fill="none" stroke="#2f3a4a" stroke-width="3"/>
+    <path d="M90 149 L100 149" stroke="#2f3a4a" stroke-width="3"/>
+    <circle cx="78" cy="149" r="3.5" fill="#2f3a4a"/><circle cx="112" cy="149" r="3.5" fill="#2f3a4a"/>
+    <path d="M80 176 Q95 186 110 176" stroke="#9a5a45" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <rect x="128" y="262" width="34" height="6" rx="2" fill="#1f6fe5"/>
+    <!-- folder -->
+    <rect x="10" y="280" width="64" height="84" rx="6" fill="#19b5f0" transform="rotate(6 42 322)"/>
+    <rect x="18" y="292" width="48" height="6" rx="3" fill="#ffffff" opacity=".8" transform="rotate(6 42 322)"/>
+    <rect x="18" y="306" width="36" height="6" rx="3" fill="#ffffff" opacity=".8" transform="rotate(6 42 322)"/>
+    <ellipse cx="62" cy="330" rx="12" ry="11" fill="#efc4a2"/>
+  </g>
+
+  <!-- CENTRE (front): female doctor, white coat, stethoscope, clipboard -->
+  <g transform="translate(222 90)">
+    <path d="M-6 430 Q-6 268 50 240 L150 240 Q206 268 206 430 Z" fill="url(#coat)" stroke="#d6deea" stroke-width="2"/>
+    <path d="M72 240 L100 300 L128 240 Z" fill="#7a3d8f"/>
+    <path d="M50 240 L100 350 L62 430 L16 430 Z" fill="#f3f6fb"/>
+    <path d="M150 240 L100 350 L138 430 L184 430 Z" fill="#f3f6fb"/>
+    <!-- long hair behind -->
+    <path d="M38 150 Q30 62 100 58 Q172 62 162 150 L170 250 Q150 230 140 200 L60 200 Q50 232 30 250 Z" fill="#3b2418"/>
+    <rect x="82" y="196" width="36" height="48" rx="12" fill="#d39b74"/>
+    <ellipse cx="100" cy="150" rx="54" ry="60" fill="#e6b089"/>
+    <path d="M46 138 Q60 84 112 86 Q150 92 156 132 Q130 104 96 110 Q70 116 46 138 Z" fill="#3b2418"/>
+    <ellipse cx="80" cy="152" rx="5.5" ry="6.5" fill="#2a1f1b"/><ellipse cx="120" cy="152" rx="5.5" ry="6.5" fill="#2a1f1b"/>
+    <path d="M70 138 Q80 132 90 136 M110 136 Q120 132 130 138" stroke="#3b2418" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="66" cy="172" rx="9" ry="6" fill="#e98f86" opacity=".45"/><ellipse cx="134" cy="172" rx="9" ry="6" fill="#e98f86" opacity=".45"/>
+    <path d="M84 180 Q100 194 116 180" stroke="#a24a4a" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <!-- stethoscope -->
+    <path d="M70 242 Q60 300 88 320 Q100 328 112 320 Q140 300 130 242" stroke="#2f3a4a" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M100 324 L100 352" stroke="#2f3a4a" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="100" cy="362" r="12" fill="#c0c8d4" stroke="#2f3a4a" stroke-width="4"/>
+    <!-- clipboard -->
+    <rect x="128" y="290" width="62" height="82" rx="6" fill="#ffffff" stroke="#1f6fe5" stroke-width="4" transform="rotate(-10 159 331)"/>
+    <rect x="148" y="284" width="22" height="12" rx="3" fill="#1f6fe5" transform="rotate(-10 159 331)"/>
+    <g stroke="#9fb6dc" stroke-width="4" stroke-linecap="round" transform="rotate(-10 159 331)"><path d="M140 312 H178"/><path d="M140 326 H172"/><path d="M140 340 H178"/></g>
+    <path d="M146 352 l6 6 12 -14" stroke="#1d8a55" stroke-width="4" fill="none" stroke-linecap="round" transform="rotate(-10 159 331)"/>
+    <ellipse cx="150" cy="356" rx="12" ry="11" fill="#e6b089"/>
+    <!-- ID badge -->
+    <rect x="36" y="300" width="26" height="34" rx="4" fill="#ffffff" stroke="#1f6fe5" stroke-width="2"/>
+    <rect x="42" y="306" width="14" height="10" rx="2" fill="#1f6fe5"/>
+  </g>
+</svg>

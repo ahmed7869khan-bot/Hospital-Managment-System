@@ -1,0 +1,14 @@
+{% extends "print/base.html" %}
+{% block doc %}
+<div class="doc-title">Antenatal card</div>
+<table class="info"><tr><td class="k">Name</td><td><b>{{ p.name }}</b></td><td class="k">UHID</td><td>{{ p.uhid }}</td><td class="k">Age</td><td>{{ p.age }}</td></tr>
+<tr><td class="k">LMP</td><td>{{ pr.lmp|d }}</td><td class="k">EDD</td><td><b>{{ pr.edd|d }}</b></td><td class="k">Obstetric</td><td>G{{ pr.gravida }} P{{ pr.para }} L{{ pr.living }} A{{ pr.abortions }}</td></tr>
+<tr><td class="k">Blood group</td><td>{{ pr.blood_group or p.blood_group or '-' }}</td><td class="k">Risk factors</td><td colspan="3">{{ pr.risk_factors or 'None recorded' }}</td></tr></table>
+<table class="grid" style="margin-top:10px"><tr><th>Date</th><th>Weeks</th><th>Wt</th><th>BP</th><th>Hb</th><th>Urine A/S</th><th>FH</th><th>FHR</th><th>Td / IFA / Ca</th><th>Remarks</th><th>Next visit</th></tr>
+{% for v in pr.visits %}<tr><td>{{ v.visit_date|d }}</td><td>{{ ga(pr.lmp, v.visit_date) }}</td><td>{{ v.weight or '' }}</td><td>{% if v.bp_sys %}{{ v.bp_sys }}/{{ v.bp_dia }}{% endif %}</td>
+  <td>{{ v.hb or '' }}</td><td>{{ v.urine_albumin }}/{{ v.urine_sugar }}</td><td>{{ v.fundal_height or '' }}</td><td>{{ v.fhr or '' }}</td>
+  <td>{{ v.td_dose }} {{ v.ifa_tablets or '' }} {{ v.calcium_tablets or '' }}</td><td>{{ v.notes }}{% if v.flags %} <b>{{ v.flags }}</b>{% endif %}</td><td>{{ v.next_visit|d if v.next_visit }}</td></tr>{% endfor %}
+</table>
+<div class="sec">Come to the hospital at once if you have</div>
+<div>bleeding · severe headache or blurred vision · fits · severe abdominal pain · water leaking · baby moving less · high fever · swelling of face and hands</div>
+{% endblock %}

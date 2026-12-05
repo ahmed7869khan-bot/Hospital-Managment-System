@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Hospital settings</h1>
+<p class="sub">Your letterhead for printouts, and the text and pictures on the login page.</p>
+<form method="post" enctype="multipart/form-data">{{ csrf() }}
+<div class="grid g2">
+  <div class="card"><h2>Hospital details and letterhead</h2>
+    {% for key, label in keys %}<label>{{ label }}</label><input name="{{ key }}" value="{{ values[key] }}"
+      {% if key == 'print_footer' %}placeholder="e.g. Thank you. For appointments call 080-1234 5678."{% endif %}>{% endfor %}
+    <label>Logo (PNG, JPEG or WebP, under 1 MB)</label><input type="file" name="logo" accept="image/png,image/jpeg,image/webp">
+    {% if has_logo %}<p class="row" style="align-items:center"><img src="{{ url_for('auth.branding', kind='logo') }}" alt="Current logo" style="max-height:56px;flex:0">
+      <label class="check" style="margin:0"><input type="checkbox" name="remove_logo" value="1"><span>Remove logo</span></label></p>{% endif %}
+  </div>
+  <div class="card"><h2>Login page</h2>
+    {% for key, label, multi, ph in site_keys %}<label>{{ label }}</label>
+      {% if multi %}<textarea name="{{ key }}" placeholder="{{ ph }}">{{ site_values[key] }}</textarea>{% else %}<input name="{{ key }}" value="{{ site_values[key] }}" placeholder="{{ ph }}">{% endif %}{% endfor %}
+    <div class="row">
+      <div><label>Colour theme (whole app)</label><select name="theme">{% for k, label in themes.items() %}<option value="{{ k }}" {{ 'selected' if k == theme }}>{{ label }}</option>{% endfor %}</select></div>
+      <div><label>Picture when no photo is uploaded</label><select name="login_picture">
+        <option value="photo_checkup" {{ 'selected' if login_picture == 'photo_checkup' }}>Photo: doctor with stethoscope</option>
+        <option value="photo_talk" {{ 'selected' if login_picture == 'photo_talk' }}>Photo: doctor talking with a patient</option>
+        <option value="photo_corridor" {{ 'selected' if login_picture == 'photo_corridor' }}>Photo: hospital corridor</option>
+        <option value="doctors" {{ 'selected' if login_picture == 'doctors' }}>Team of doctors (illustration)</option>
+        <option value="consultation" {{ 'selected' if login_picture == 'consultation' }}>Doctor with a patient (illustration)</option>
+        <option value="cross" {{ 'selected' if login_picture == 'cross' }}>Medical cross</option></select></div>
+      <div><label>Picture on the website home page</label><select name="site_picture">
+        <option value="photos" {{ 'selected' if site_picture == 'photos' }}>Honeycomb of specialty photos</option>
+        <option value="specialties" {{ 'selected' if site_picture == 'specialties' }}>Specialties honeycomb (illustration)</option>
+        <option value="doctors" {{ 'selected' if site_picture == 'doctors' }}>Team of doctors (illustration)</option>
+        <option value="consultation" {{ 'selected' if site_picture == 'consultation' }}>Doctor with a patient (illustration)</option>
+        <option value="photo" {{ 'selected' if site_picture == 'photo' }}>The uploaded photo</option></select></div>
+    </div>
+    <label>Photo on the login page (PNG, JPEG or WebP, under 3 MB; e.g. your doctors or building) - replaces the picture above</label><input type="file" name="hero" accept="image/png,image/jpeg,image/webp">
+    {% if has_hero %}<p class="row" style="align-items:center"><img src="{{ url_for('auth.branding', kind='hero') }}" alt="Current photo" style="max-height:80px;flex:0;border-radius:6px">
+      <label class="check" style="margin:0"><input type="checkbox" name="remove_hero" value="1"><span>Remove photo</span></label></p>{% endif %}
+    <p class="tag">Only use photos the hospital owns or has permission to use, and never photos of patients.</p>
+  </div>
+</div>
+<div class="card"><h2>AI clinical assistant (Claude)</h2>
+  <p class="muted">When on, doctors can press <b>Ask AI</b> on a visit or inpatient chart. The app sends a de-identified case (age, sex, allergies,
+    vitals, symptoms, diagnosis, notes, lab results, current medicines; <b>no</b> name, UHID, phone, address or ABHA) to Anthropic's Claude API and shows
+    suggestions. Nothing is ordered unless the doctor ticks it. Every question and answer is kept in the audit trail.</p>
+  <p>API key: {% if ai_key %}<span class="badge b-done">found in .env</span>{% else %}<span class="badge b-cancelled">missing</span>
+    <span class="tag">Add <span class="code">ANTHROPIC_API_KEY=...</span> to the .env file on the server, then restart.</span>{% endif %}</p>
+  <div class="row">
+    <div><label>Approved by (name and role of the person who approved sharing de-identified data, e.g. Medical Director)</label>
+      <input name="ai_approved_by" value="{{ ai_approved_by }}"></div>
+    <div style="max-width:220px"><label>AI assistant</label><select name="ai_enabled"><option value="0">Off</option><option value="1" {{ 'selected' if ai_enabled }}>On</option></select></div>
+  </div>
+  <label>AI model</label>
+  <select name="ai_model">{% for mid, label in ai_models.items() %}<option value="{{ mid }}" {{ 'selected' if mid == ai_model }}>{{ label }}</option>{% endfor %}</select>
+  <p class="tag">Before switching on: check the hospital's DPDP Act obligations and patient consent wording, and agree the use with your doctors.</p>
+</div>
+<div class="card" id="messages"><h2>Patient messages (SMS / WhatsApp)</h2>
+  <p>Booking confirmations, a reminder the day before, and "your report is ready" are prepared automatically
+    (never diagnoses or results). Without an SMS gateway, reception sends them from <b>Patient messages</b> with WhatsApp in one click.</p>
+  <div class="row">
+    <div style="max-width:220px"><label>Automatic SMS</label><select name="sms_provider"><option value="">Off - WhatsApp from the outbox</option>
+      <option value="http" {{ 'selected' if msg.Setting.get('sms_provider') == 'http' }}>On - my SMS gateway</option></select></div>
+    <div style="max-width:200px"><label>Sender ID (DLT)</label><input name="sms_sender" value="{{ msg.Setting.get('sms_sender') }}" placeholder="CMCHSP"></div>
+    <div><label>Gateway URL (from your SMS provider) - use {key} {sender} {to} {to91} {text} {template_id}</label>
+      <input name="sms_url" value="{{ msg.Setting.get('sms_url') }}" placeholder="https://api.provider.in/send?apikey={key}&sender={sender}&to={to91}&message={text}&dlt_template_id={template_id}"></div>
+  </div>
+  <p class="tag">API key: {% if sms_key %}<span class="badge b-done">found in .env</span>{% else %}<span class="badge b-cancelled">missing</span> add <span class="code">SMS_API_KEY=...</span> to .env{% endif %}.
+    In India every SMS template must be registered on DLT first; the wording below must match the registered template exactly.</p>
+  {% for k in ('confirm', 'reminder', 'report') %}<div class="row"><div><label>{{ msg.KINDS[k] }} - text ({name} {doctor} {date} {time} {hospital} {phone})</label>
+    <textarea name="msg_tpl_{{ k }}" rows="2">{{ msg.template(k) }}</textarea></div>
+    <div style="max-width:200px"><label>DLT template ID</label><input name="sms_tpl_id_{{ k }}" value="{{ msg.Setting.get('sms_tpl_id_' + k) }}"></div></div>{% endfor %}
+</div>
+<div class="card" id="pay"><h2>Online payment (Razorpay)</h2>
+  <p>Billing can send a payment link (UPI, card, net banking) for a bill; the payment is recorded after the system checks with Razorpay.
+    Needs <span class="code">RAZORPAY_KEY_ID</span> and <span class="code">RAZORPAY_KEY_SECRET</span> in .env (Razorpay Dashboard > API keys).
+    Start with <b>Test mode</b> keys - no real money moves - then switch to live keys.</p>
+  <div style="max-width:260px"><label>Online payment</label><select name="online_pay_enabled"><option value="0">Off</option>
+    <option value="1" {{ 'selected' if msg.Setting.get('online_pay_enabled') == '1' }}>On</option></select></div>
+</div>
+<div class="card" id="portal"><h2>Patient portal (My records)</h2>
+  <p>Patients log in at <span class="code">/my</span> with their mobile number and a one-time SMS code, and see their appointments,
+    prescriptions, signed-off lab reports and bills. <b>Needs the SMS gateway above</b> (the code must reach the patient's phone).</p>
+  <div style="max-width:260px"><label>Patient portal</label><select name="portal_enabled"><option value="0">Off</option>
+    <option value="1" {{ 'selected' if msg.Setting.get('portal_enabled') == '1' }}>On (works once SMS is set up)</option></select></div>
+</div>
+<div class="card" id="family"><h2>Family updates (family tracker)</h2>
+  <p>Staff can register one or more consented attendants (family members) for an admitted patient. Attendants then get short status texts:
+    <b>time, status, ward and bed or theatre, visiting hours</b> and a link to a timeline page. Messages <b>never</b> contain the diagnosis, procedure,
+    results, medicines or bill amounts. Texts go through the Outbox (SMS if the SMS gateway above is set up, otherwise WhatsApp in one click).</p>
+  <input type="hidden" name="family_form" value="1">
+  <div class="row">
+    <div style="max-width:220px"><label>Family updates</label><select name="family_tracker"><option value="off">Off</option>
+      <option value="on" {{ 'selected' if fam_on }}>On</option></select></div>
+    <div><label>Visiting hours (shown to families)</label><input name="fam_visiting" maxlength="255" value="{{ fam_visiting }}" placeholder="e.g. 4 pm to 6 pm daily, two visitors at a time"></div>
+  </div>
+  <div class="row">
+    <div><label>Public web address for family links</label><input name="fam_public_url" maxlength="200" value="{{ msg.Setting.get('fam_public_url') }}" placeholder="https://hms.yourhospital.in"></div>
+  </div>
+  <p class="tag">The address families open from outside the hospital (https only). When it is set, every family link uses it, even if staff
+    opened the HMS by a local address such as http://192.168.1.10:8000. When it is empty, links use the address staff typed, so families
+    outside may not be able to open them.</p>
+  <p class="tag">DLT template ID: register each family text with the SMS operator (DLT) and write its ID beside it. A text without an ID is
+    not sent by SMS (the operator would refuse it); it waits in the Outbox for WhatsApp.</p>
+  <p class="tag">Placeholders: {name} attendant, {patient_first} patient's first name, {status}, {place} ward and bed or theatre, {time}, {visiting}, {link} timeline, {hospital}, {phone}.
+    Leave a box empty to use the standard text (shown as the grey example). Urdu is used for attendants whose language is set to Urdu.</p>
+  <div class="row">
+    <div><label>Welcome message to a new attendant (English)</label><textarea name="fam_tpl_welcome" rows="2" placeholder="{{ fam_defaults['welcome'][0] }}">{{ fam_values['welcome'] }}</textarea></div>
+    <div style="max-width:150px"><label>DLT template ID</label><input name="sms_tpl_id_fam_welcome" inputmode="numeric" value="{{ msg.Setting.get('sms_tpl_id_fam_welcome') }}"></div>
+    <div><label>Welcome message (Urdu)</label><textarea name="fam_tpl_welcome_ur" rows="2" dir="rtl" placeholder="{{ fam_defaults['welcome'][1] }}">{{ fam_values_ur['welcome'] }}</textarea></div>
+    <div style="max-width:150px"><label>DLT template ID</label><input name="sms_tpl_id_fam_welcome_ur" inputmode="numeric" value="{{ msg.Setting.get('sms_tpl_id_fam_welcome_ur') }}"></div>
+  </div>
+  {% for key, labels in fam_events.items() %}<div class="row">
+    <div><label>{{ labels[0] }} (English)</label><textarea name="fam_tpl_{{ key }}" rows="2" placeholder="{{ fam_defaults[key][0] }}">{{ fam_values[key] }}</textarea></div>
+    <div style="max-width:150px"><label>DLT template ID</label><input name="sms_tpl_id_fam_{{ key }}" inputmode="numeric" value="{{ msg.Setting.get('sms_tpl_id_fam_' + key) }}"></div>
+    <div><label>{{ labels[0] }} (Urdu)</label><textarea name="fam_tpl_{{ key }}_ur" rows="2" dir="rtl" placeholder="{{ fam_defaults[key][1] }}">{{ fam_values_ur[key] }}</textarea></div>
+    <div style="max-width:150px"><label>DLT template ID</label><input name="sms_tpl_id_fam_{{ key }}_ur" inputmode="numeric" value="{{ msg.Setting.get('sms_tpl_id_fam_' + key + '_ur') }}"></div>
+  </div>{% endfor %}
+</div>
+<div class="card" id="home"><h2>Website: home services and ambulance</h2>
+  <p>Switch on <b>only the services {{ values.hospital_name or 'the hospital' }} really provides</b>. Each one adds a request form on the website
+    (<span class="code">/home-services</span>); requests arrive in <b>Online requests</b> and reception calls the person back. Nothing is booked automatically.
+    Home delivery of prescription medicines must follow the Drugs and Cosmetics Rules: the pharmacist checks a valid prescription before sending.</p>
+  <input type="hidden" name="home_form" value="1">
+  {% for code, label in home_kinds %}<label class="check"><input type="checkbox" name="home_services" value="{{ code }}" {{ 'checked' if code in home_on }}> {{ label }}</label>{% endfor %}
+  <div class="grid g2">
+    <div><label>Area covered for home services (shown on the website)</label><input name="home_area" maxlength="200" value="{{ home_area }}" placeholder="e.g. within 10 km of the hospital"></div>
+    <div><label>Ambulance phone number (blank = no ambulance button)</label><input name="ambulance_number" maxlength="20" value="{{ ambulance_number }}" placeholder="e.g. 108 or the hospital ambulance number"></div>
+  </div>
+</div>
+<div class="card" id="video"><h2>Video consultation</h2>
+  <p>Video appointments use <b>Jitsi Meet</b> (free, no account; works in the phone browser or the Jitsi app). Each appointment gets its own random room.
+    Leave the address blank to use the public server <span class="code">https://meet.jit.si</span>, or enter your own Jitsi server for more privacy.</p>
+  <label>Video server (https://...)</label><input name="video_server" value="{{ video_server or '' }}" placeholder="https://meet.jit.si">
+</div>
+<div class="card" id="abdm"><h2>ABDM (Ayushman Bharat Digital Mission)</h2>
+  <p>Phase 1: the hospital's registry IDs. Progress and next steps: <a href="{{ url_for('admin.abdm_page') }}">ABDM readiness</a>.</p>
+  <div class="row">
+    <div><label>HFR ID (Health Facility Registry)</label><input name="abdm_hfr_id" maxlength="30" value="{{ msg.Setting.get('abdm_hfr_id') or '' }}" placeholder="from facility.abdm.gov.in"></div>
+    <div><label>Public HTTPS address for ABDM callbacks (later)</label><input name="abdm_public_url" value="{{ msg.Setting.get('abdm_public_url') or '' }}" placeholder="https://abdm.your-hospital-domain.in"></div>
+  </div>
+  <div class="row">
+    <div><label><input type="checkbox" name="abdm_privacy_ok" value="1" {{ 'checked' if msg.Setting.get('abdm_privacy_ok') == '1' }}> The privacy notice covers sharing records through ABDM</label></div>
+    <div><label>Confirmed by (name and role)</label><input name="abdm_privacy_by" value="{{ msg.Setting.get('abdm_privacy_by') or '' }}"></div>
+  </div>
+</div>
+<div class="card" id="voice"><h2>Voice dictation</h2>
+  <p>Adds a <b>🎤 Dictate</b> button to the text boxes (notes, summaries, nursing notes) for doctors and nurses, and for all staff a <b>🎤</b> on search boxes and a <b>🎤 Voice command</b> button in the top bar (e.g. "today's appointments", "Ramesh lab report"), in Chrome and Edge, in English, Hindi or Urdu. Voice commands are understood inside the HMS.
+    <b>The audio is processed online by Google (Chrome) or Microsoft (Edge)</b>, so spoken patient details leave the hospital.
+    Switch it on only after the medical director has approved this; staff should avoid saying names and phone numbers.</p>
+  <div class="row">
+    <div><label>Approved by (name and role)</label><input name="voice_approved_by" value="{{ voice_approved_by or '' }}"></div>
+    <div style="max-width:200px"><label>Default language</label><select name="voice_lang">{% for k, v in [('en-IN','English (India)'),('hi-IN','Hindi'),('ur-IN','Urdu')] %}<option value="{{ k }}" {{ 'selected' if voice_lang == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div style="max-width:180px"><label>Voice dictation</label><select name="voice_enabled"><option value="0">Off</option><option value="1" {{ 'selected' if voice_enabled }}>On</option></select></div>
+  </div>
+</div>
+<p><button class="btn btn-pill">Save settings</button> <a class="btn sec" href="{{ url_for('auth.login') }}" target="_blank">Preview login page</a></p>
+</form>
+<div class="grid g2">
+  <div class="card"><h2>Backup</h2>
+    <p class="muted">Backups should run automatically every night (see docs/INSTALL.md). Use this button before any big change, such as an update or an import.</p>
+    <form method="post" action="{{ url_for('admin.backup_now') }}">{{ csrf() }}<button class="btn sec">Back up now</button></form>
+  </div>
+  <div class="card" id="display"><h2>Waiting-room TV (OPD tokens)</h2>
+    <p>Open this link on the TV / screen in the waiting area (full screen: F11). It shows token numbers only - no patient names.</p>
+    <p><a class="code" href="{{ url_for('opd.display', key=display_key) }}" target="_blank">{{ request.host_url.rstrip('/') }}{{ url_for('opd.display', key=display_key) }}</a>
+      · <a href="{{ url_for('opd.display', key=display_key, lang='hi') }}" target="_blank">Hindi announcements</a></p>
+    <p class="tag">Click the screen once after opening so the chime and voice announcements can play. Room numbers: Users > edit doctor.</p>
+    <form method="post" action="{{ url_for('admin.display_link') }}" onsubmit="return confirm('Make a new link? The TV must then open the new link.')">{{ csrf() }}<button class="btn sec small">Make a new link</button></form>
+  </div>
+  <div class="card"><h2>Printing tips</h2>
+    <p class="muted">Every document opens as a print page. Press <b>Print</b>, or choose <b>Save as PDF</b> as the printer to get a PDF.
+    Receipts and token slips also come in 80 mm size for thermal receipt printers.</p>
+  </div>
+</div>
+{% endblock %}

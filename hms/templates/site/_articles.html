@@ -1,0 +1,4 @@
+<div class="ws-arts">{% for a in articles %}<a class="ws-art" href="{{ url_for('site.article', aid=a.id) }}">
+  <span class="ai"><svg><use href="#i-{{ icon_for(a.title) }}"/></svg></span>
+  <div class="bd"><small>{{ t(a.category or 'Health tips') }} · {{ a.created_at|d }}</small><h3>{{ pick(a.title, a.title_ur) }}</h3><p>{{ (a.summary or '')|truncate(140) }}</p>
+  <span class="km">{{ t('Read more') }} <svg class="i"><use href="#i-arrow"/></svg></span></div></a>{% endfor %}</div>

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card pt">
+  <div><div class="name">{{ grn.number }} · {{ grn.supplier.name }}</div>
+    <div class="muted">Invoice {{ grn.invoice_no }}{% if grn.invoice_date %} dated {{ grn.invoice_date|d }}{% endif %}{% if grn.po %} · against {{ grn.po.number }}{% endif %} · received {{ grn.received_at|dt }} by {{ grn.receiver.name if grn.receiver }}</div></div>
+  <span class="badge b-done">posted</span>
+</div>
+{% include "_pharmacy_tabs.html" %}
+<div class="card"><table>
+  <tr><th>Item</th><th>Batch</th><th>Expiry</th><th class="num">Qty</th><th class="num">Free</th><th class="num">Rate</th><th class="num">MRP</th><th class="num">GST</th><th class="num">Amount</th></tr>
+  {% for l in grn.lines %}<tr><td><a href="{{ url_for('pharmacy.item', iid=l.item_id) }}">{{ l.item.label }}</a></td><td>{{ l.batch_no }}</td><td>{{ l.expiry|d }}</td>
+    <td class="num">{{ l.qty }}</td><td class="num">{{ l.free_qty }}</td><td class="num">{{ l.rate|inr }}</td><td class="num">{{ l.mrp|inr }}</td><td class="num">{{ l.gst_rate|qty }}%</td><td class="num">{{ l.amount|inr }}</td></tr>{% endfor %}
+  <tr><td colspan="8" class="right"><b>Total incl. GST</b></td><td class="num big">{{ grn.total|inr }}</td></tr>
+</table>{% if grn.notes %}<p class="tag">{{ grn.notes }}</p>{% endif %}</div>
+{% endblock %}

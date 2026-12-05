@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}First-time setup{% endblock %}
+{% block public %}
+<div class="card" style="grid-column: span 2">
+  <h1>First-time setup</h1>
+  <p class="sub">Name the hospital and create the first administrator account. This page appears only once.</p>
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+  <form method="post">{{ csrf() }}
+    <div class="row">
+      <div><label>Hospital name *</label><input name="hospital_name" value="{{ f.get('hospital_name','') }}" required></div>
+      <div><label>Phone</label><input name="hospital_phone" value="{{ f.get('hospital_phone','') }}"></div>
+      <div><label>GSTIN</label><input name="hospital_gstin" value="{{ f.get('hospital_gstin','') }}"></div>
+    </div>
+    <label>Address</label><input name="hospital_address" value="{{ f.get('hospital_address','') }}">
+    <h2 style="margin-top:20px">Administrator</h2>
+    <div class="row">
+      <div><label>Your full name *</label><input name="name" value="{{ f.get('name','') }}" required></div>
+      <div><label>Username *</label><input name="username" value="{{ f.get('username','') }}" required></div>
+      <div><label>Password * (10+ characters, letters and numbers)</label><input type="password" name="password" required></div>
+      <div><label>Repeat password *</label><input type="password" name="password2" required></div>
+    </div>
+    <p><button class="btn">Finish setup</button></p>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>AI explanation · {{ o.test.name }}</h1>
+<p class="sub"><a href="{{ url_for('opd.visit', vid=o.visit_id) }}">← Back to the visit</a></p>
+<div class="grid g2">
+  <div class="card"><h2>Result</h2>
+    <p class="pt"><span class="name">{{ o.patient.name }}</span><span class="tag">{{ o.patient.uhid }} · {{ o.patient.age }}/{{ o.patient.gender }}</span></p>
+    <p style="font-size:20px"><b>{{ o.result }}</b> {{ o.test.unit }} {% if o.flag %}<span class="alert">{{ o.flag }}</span>{% endif %}</p>
+    <p class="muted">Normal range: {{ o.test.normal_range or '-' }} {{ o.test.unit }}</p>
+    <p>{% if o.status == 'reported' %}<span class="badge b-done">signed off</span>{% else %}<span class="badge b-pending">preliminary - not yet signed off</span>{% endif %}
+      {% if o.amended_at %}<span class="badge b-pending">amended</span>{% endif %}</p>
+    {% if ready %}<form method="post">{{ csrf() }}<button class="btn">{{ 'Ask again' if explanation else 'Ask AI to explain this result' }}</button></form>
+    {% else %}<p class="warn-box">The AI assistant is switched off. The admin can enable it in Settings > AI.</p>{% endif %}
+    <p class="tag" style="margin-top:10px">Only the test, result, age, sex, working diagnosis and other recent results are sent - no name, UHID, phone or sample number.</p>
+  </div>
+  <div class="card"><h2>What the AI says</h2>
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% if explanation %}<div style="white-space:pre-wrap;line-height:1.6">{{ explanation }}</div>
+      <p class="warn-box" style="margin-top:14px">AI suggestions are not a diagnosis. Check them against the patient and your own judgement.</p>
+      <p class="tag">{{ last.model }} · {{ last.requested_at|dt }}</p>
+    {% elif last and last.status != 'ok' %}<p class="muted">{{ last.error }}</p>
+    {% else %}<p class="muted">Not asked yet.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

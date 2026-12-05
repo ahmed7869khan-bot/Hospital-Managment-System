@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card pt"><div><div class="name">{{ it.label }} <span class="tag">{{ it.code }}</span></div>
+  <div class="muted">{{ it.brand }}{% if it.schedule %} · Schedule {{ it.schedule }}{% endif %} · HSN {{ it.hsn or '-' }} · GST {{ it.gst_rate|qty }}% · selling price {{ it.price|inr }} · total stock {{ it.stock }}</div></div></div>
+{% include "_pharmacy_tabs.html" %}
+<div class="grid g2">
+  <div class="card"><h2>Batches</h2>
+    <table><tr><th>Batch</th><th>Expiry</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">MRP</th><th>Supplier</th></tr>
+    {% for b in batches %}{% set st = status(b) %}
+      <tr{% if st == 'expired' %} style="background:#fdeff0"{% endif %}><td><b>{{ b.batch_no }}</b></td>
+        <td>{{ b.expiry|d or 'not recorded' }} {% if st == 'expired' %}<span class="badge b-cancelled">expired</span>{% elif st == 'soon' %}<span class="badge b-pending">expiring</span>{% endif %}</td>
+        <td class="num">{{ b.qty }}</td><td class="num">{{ b.cost|inr }}</td><td class="num">{{ b.mrp|inr }}</td><td class="tag">{{ b.supplier.name if b.supplier }}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">No stock received yet.</td></tr>{% endfor %}</table>
+    {% if me.role in ('pharmacy','admin') and batches %}
+    <form method="post" action="{{ url_for('pharmacy.adjust_stock', iid=it.id) }}" style="margin-top:12px">{{ csrf() }}
+      <label>Stock adjustment</label>
+      <div class="row">
+        <div><label>Batch</label><select name="batch_id">{% for b in batches %}<option value="{{ b.id }}">{{ b.batch_no }} ({{ b.qty }})</option>{% endfor %}</select></div>
+        <div style="max-width:130px"><label>Direction</label><select name="direction"><option value="out">Remove</option><option value="in">Add</option></select></div>
+        <div style="max-width:100px"><label>Qty</label><input name="qty" type="number" min="1" required></div>
+      </div>
+      <div class="row">
+        <div><label>Reason</label><select name="reason">{% for r in reasons %}<option>{{ r }}</option>{% endfor %}</select></div>
+        <div><label>Note</label><input name="note" placeholder="e.g. 2 strips broken in transit"></div>
+      </div>
+      <p><button class="btn small sec" onclick="return confirm('Adjust stock? This is recorded with your name.')">Save adjustment</button></p>
+    </form>{% endif %}
+  </div>
+  <div class="card"><h2>Movements</h2>
+    <table><tr><th>When</th><th>Type</th><th>Batch</th><th class="num">Qty</th><th>Details</th></tr>
+    {% for m in moves %}<tr><td class="tag">{{ m.at|dt }}</td><td><span class="badge {{ 'b-done' if m.qty > 0 else 'b-open' }}">{{ m.kind }}</span></td>
+      <td>{{ m.batch.batch_no if m.batch }}</td><td class="num">{{ '%+d'|format(m.qty) }}</td><td class="tag">{{ m.reason }}{% if m.user %} · {{ m.user.name }}{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No movements.</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endblock %}

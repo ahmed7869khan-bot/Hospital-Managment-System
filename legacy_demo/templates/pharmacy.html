@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Pharmacy</h1>
+<p class="sub">Prescriptions arrive from doctors instantly. Dispensing updates stock and adds the medicines to the bill.</p>
+<div class="card"><h2>To dispense</h2>
+  <table>
+    <tr><th>Patient</th><th>Medicine</th><th>Directions</th><th class="num">Qty</th><th class="num">In stock</th><th class="num">Amount</th><th></th></tr>
+    {% for r in pending %}
+    <tr><td><b>{{ r.name }}</b><div class="tag">{{ r.uhid }} · {{ r.doctor }}</div>{% if r.allergies %}<span class="alert">Allergy: {{ r.allergies }}</span>{% endif %}</td>
+      <td>{{ r.generic }} {{ r.strength }} {{ r.form }}<div class="tag">{{ r.brand }}</div></td>
+      <td>{{ r.dose }} · {{ r.frequency }} · {{ r.days }} days</td><td class="num">{{ r.qty }}</td>
+      <td class="num">{% if r.stock < r.qty %}<span class="alert">{{ r.stock }}</span>{% else %}{{ r.stock }}{% endif %}</td>
+      <td class="num">{{ (r.qty * r.price)|inr }}</td>
+      <td class="right"><form method="post" action="{{ url_for('dispense', rid=r.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn small">Dispense</button></form></td></tr>
+    {% else %}<tr><td colspan="7" class="muted">Nothing waiting.</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="card"><h2>Stock</h2>
+  <table>
+    <tr><th>Code</th><th>Medicine</th><th class="num">Price</th><th class="num">Stock</th><th class="num">Reorder at</th><th>Restock</th></tr>
+    {% for i in items %}
+    <tr><td>{{ i.code }}</td><td>{{ i.generic }} {{ i.strength }} {{ i.form }}<div class="tag">{{ i.brand }}</div></td><td class="num">{{ i.price|inr }}</td>
+      <td class="num">{% if i.stock <= i.reorder_level %}<span class="alert">{{ i.stock }} low</span>{% else %}{{ i.stock }}{% endif %}</td><td class="num">{{ i.reorder_level }}</td>
+      <td><form method="post" action="{{ url_for('restock', iid=i.id) }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <input name="qty" type="number" min="1" placeholder="Qty" style="width:90px"><button class="btn small sec">Add</button></form></td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

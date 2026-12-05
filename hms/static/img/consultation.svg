@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" role="img" aria-label="Illustration of a doctor explaining a form to a seated patient in a clinic">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset="1" stop-color="#e6edf6"/></linearGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e8eef6"/></linearGradient>
+    <linearGradient id="win" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe8f8"/></linearGradient>
+  </defs>
+  <!-- room -->
+  <rect width="640" height="520" fill="url(#wall)"/>
+  <rect x="0" y="440" width="640" height="80" fill="#dfe6ef"/>
+  <!-- window (left) -->
+  <rect x="18" y="40" width="130" height="250" rx="6" fill="url(#win)" stroke="#d3dce8" stroke-width="6"/>
+  <path d="M83 40 V290 M18 165 H148" stroke="#d3dce8" stroke-width="5"/>
+  <!-- shelf (centre-back) -->
+  <g transform="translate(330 70)">
+    <rect x="0" y="0" width="150" height="230" fill="#ffffff" stroke="#dbe2ec" stroke-width="4"/>
+    <path d="M0 76 H150 M0 152 H150" stroke="#dbe2ec" stroke-width="4"/>
+    <!-- plant top -->
+    <rect x="58" y="52" width="30" height="22" rx="4" fill="#ffffff" stroke="#c9d3df" stroke-width="2"/>
+    <ellipse cx="66" cy="44" rx="14" ry="10" fill="#4caf6d"/><ellipse cx="82" cy="40" rx="14" ry="12" fill="#3d9a5c"/><ellipse cx="74" cy="32" rx="12" ry="10" fill="#57bd79"/>
+    <!-- folders -->
+    <g fill="#b9c7d8"><rect x="18" y="98" width="14" height="52" rx="2"/><rect x="36" y="94" width="14" height="56" rx="2"/><rect x="54" y="100" width="14" height="50" rx="2"/></g>
+    <rect x="96" y="120" width="34" height="28" rx="4" fill="#ffffff" stroke="#c9d3df" stroke-width="2"/>
+    <!-- plant bottom -->
+    <rect x="100" y="204" width="28" height="24" rx="4" fill="#ffffff" stroke="#c9d3df" stroke-width="2"/>
+    <ellipse cx="108" cy="196" rx="12" ry="10" fill="#3d9a5c"/><ellipse cx="122" cy="194" rx="12" ry="11" fill="#57bd79"/>
+  </g>
+  <!-- framed anatomy-style poster (right) -->
+  <g transform="translate(540 40)">
+    <rect x="0" y="0" width="76" height="104" fill="#ffffff" stroke="#c9b48a" stroke-width="4"/>
+    <circle cx="38" cy="24" r="8" fill="#e7a98a"/>
+    <path d="M38 32 V70 M24 44 H52 M38 70 L28 92 M38 70 L48 92" stroke="#e7a98a" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- desk -->
+  <rect x="150" y="372" width="490" height="18" rx="4" fill="#ffffff" stroke="#d6dde7" stroke-width="2"/>
+  <rect x="560" y="390" width="12" height="70" fill="#d9a66b"/>
+  <!-- chair behind desk (right, white) -->
+  <path d="M488 300 Q520 290 548 300 L548 372 L488 372 Z" fill="#ffffff" stroke="#d6dde7" stroke-width="3"/>
+
+  <!-- PATIENT (seated, left-front): dark sweater, short brown hair, beard, holding pen -->
+  <g transform="translate(70 210)">
+    <!-- chair -->
+    <path d="M20 300 L150 300 L150 250 L20 250 Z" fill="#eef2f7" stroke="#d6dde7" stroke-width="3"/>
+    <!-- body (leaning forward) -->
+    <path d="M30 300 Q20 190 90 150 Q150 130 190 170 Q210 200 200 250 L170 300 Z" fill="#4b4f57"/>
+    <path d="M120 150 Q140 160 150 175" stroke="#3b3f46" stroke-width="4" fill="none"/>
+    <!-- neck + head -->
+    <rect x="128" y="104" width="34" height="40" rx="12" fill="#d8a57f" transform="rotate(25 145 124)"/>
+    <ellipse cx="160" cy="88" rx="44" ry="48" fill="#e3b08c" transform="rotate(20 160 88)"/>
+    <path d="M118 70 Q130 30 172 38 Q206 46 204 82 Q186 60 160 62 Q138 64 118 70 Z" fill="#6b4630"/>
+    <path d="M150 116 Q172 134 198 112 Q200 96 196 90 Q186 112 160 112 Z" fill="#6b4630" opacity=".9"/>
+    <ellipse cx="180" cy="84" rx="4.5" ry="5" fill="#2a1f1b"/>
+    <path d="M172 72 L188 70" stroke="#5a3a28" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- arm reaching to desk -->
+    <path d="M170 190 Q230 200 270 168 L280 182 Q240 222 180 224 Z" fill="#4b4f57"/>
+    <ellipse cx="282" cy="168" rx="14" ry="11" fill="#e3b08c"/>
+    <path d="M280 166 L304 150" stroke="#1f6fe5" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- DOCTOR (standing, centre): white coat, stethoscope, dark hair in bun, holding clipboard down to patient -->
+  <g transform="translate(250 92)">
+    <!-- coat body -->
+    <path d="M10 300 Q8 170 60 150 L150 150 Q200 168 200 300 Z" fill="url(#coat)" stroke="#d6dde7" stroke-width="2"/>
+    <path d="M80 150 L105 205 L130 150 Z" fill="#9cc3ef"/>
+    <path d="M60 150 L105 245 L74 300 L30 300 Z" fill="#f3f6fb"/>
+    <path d="M150 150 L105 245 L136 300 L180 300 Z" fill="#f3f6fb"/>
+    <!-- hair bun + head (looking down) -->
+    <circle cx="140" cy="38" r="20" fill="#4a2c1d"/>
+    <rect x="90" y="112" width="32" height="42" rx="12" fill="#e2ac86"/>
+    <ellipse cx="106" cy="78" rx="44" ry="50" fill="#ebb894"/>
+    <path d="M62 78 Q56 26 108 26 Q156 30 150 80 Q140 48 104 50 Q76 52 62 78 Z" fill="#4a2c1d"/>
+    <path d="M86 88 Q92 92 98 88 M114 88 Q120 92 126 88" stroke="#2a1f1b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M84 76 Q92 72 100 75 M112 75 Q120 72 128 76" stroke="#4a2c1d" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M96 108 Q106 114 116 108" stroke="#a24a4a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="80" cy="100" rx="7" ry="5" fill="#e98f86" opacity=".4"/><ellipse cx="132" cy="100" rx="7" ry="5" fill="#e98f86" opacity=".4"/>
+    <!-- stethoscope around neck -->
+    <path d="M78 152 Q70 200 92 216 Q106 224 120 216 Q142 200 134 152" stroke="#2f5d8f" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M106 220 L106 246" stroke="#2f5d8f" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="106" cy="254" r="9" fill="#c0c8d4" stroke="#2f5d8f" stroke-width="4"/>
+    <!-- arms holding clipboard low towards patient -->
+    <path d="M40 200 Q20 250 60 282 L96 270 Q70 250 74 214 Z" fill="url(#coat)" stroke="#d6dde7" stroke-width="2"/>
+    <path d="M170 200 Q186 250 150 282 L116 272 Q142 250 140 214 Z" fill="url(#coat)" stroke="#d6dde7" stroke-width="2"/>
+    <!-- clipboard -->
+    <g transform="rotate(-14 70 290)">
+      <rect x="10" y="262" width="110" height="74" rx="6" fill="#ffffff" stroke="#1f6fe5" stroke-width="4"/>
+      <rect x="52" y="256" width="26" height="12" rx="3" fill="#1f6fe5"/>
+      <g stroke="#9fb6dc" stroke-width="4" stroke-linecap="round"><path d="M24 282 H100"/><path d="M24 296 H90"/><path d="M24 310 H100"/></g>
+      <path d="M26 322 l6 6 12 -14" stroke="#1d8a55" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </g>
+    <ellipse cx="66" cy="282" rx="12" ry="10" fill="#ebb894"/>
+    <ellipse cx="146" cy="280" rx="12" ry="10" fill="#ebb894"/>
+    <!-- name badge -->
+    <rect x="146" y="176" width="26" height="12" rx="3" fill="#1f6fe5"/>
+  </g>
+  <!-- small cross accent -->
+  <g fill="#1f6fe5" opacity=".14"><rect x="602" y="200" width="10" height="30" rx="2"/><rect x="592" y="210" width="30" height="10" rx="2"/></g>
+</svg>

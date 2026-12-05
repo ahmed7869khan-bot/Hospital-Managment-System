@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Billing</h1>
+<p class="sub">Every consultation, test, medicine and bed day is added automatically by the department that did it.</p>
+<div class="card"><h2>Open bills</h2>
+  <table>
+    <tr><th>Bill</th><th>Patient</th><th>Type</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Payer</th></tr>
+    {% for b, total, paid, bal in open_bills %}
+    <tr><td><a href="{{ url_for('bill', bid=b.id) }}"><b>#{{ b.id }}</b></a></td><td>{{ b.name }}<div class="tag">{{ b.uhid }}</div></td>
+      <td>{{ 'IPD' if b.admission_id else 'OPD' }}</td><td class="num">{{ total|inr }}</td><td class="num">{{ paid|inr }}</td><td class="num"><b>{{ bal|inr }}</b></td>
+      <td>{{ b.payer }}{% if b.claim_status %} <span class="badge b-{{ b.claim_status }}">{{ b.claim_status }}</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">No open bills.</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="grid g2">
+  <div class="card"><h2>Payments today</h2>
+    <table><tr><th>Bill</th><th>Patient</th><th>Mode</th><th class="num">Amount</th></tr>
+    {% for p in paid_today %}<tr><td><a href="{{ url_for('bill', bid=p.bill_id) }}">#{{ p.bill_id }}</a></td><td>{{ p.name }}</td><td>{{ p.mode }}</td><td class="num">{{ p.amount|inr }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No payments yet today.</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card"><h2>Insurance claims</h2>
+    <table><tr><th>Bill</th><th>Patient</th><th>Insurer</th><th>Status</th></tr>
+    {% for c in claims %}<tr><td><a href="{{ url_for('bill', bid=c.id) }}">#{{ c.id }}</a></td><td>{{ c.name }}</td><td>{{ c.insurer }}</td><td><span class="badge b-{{ c.claim_status }}">{{ c.claim_status }}</span></td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No claims.</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endblock %}

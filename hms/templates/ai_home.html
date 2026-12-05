@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>AI Assistant</h1>
+<p class="sub">{{ hospital_name }}'s clinical AI assistant. It suggests; doctors decide. Patient names, UHID, phone and address are never sent.</p>
+<div class="grid g2">
+  <div class="card"><h2>Setup checklist</h2>
+    <table>
+      <tr><td>{% if checks.key %}<span class="badge b-done">done</span>{% else %}<span class="badge b-cancelled">to do</span>{% endif %}</td>
+        <td><b>API key</b> in the <span class="code">.env</span> file<div class="tag">Line <span class="code">ANTHROPIC_API_KEY=...</span> from console.anthropic.com, then restart the app (start.bat)</div></td></tr>
+      <tr><td>{% if checks.approved %}<span class="badge b-done">done</span>{% else %}<span class="badge b-cancelled">to do</span>{% endif %}</td>
+        <td><b>Approval recorded</b>{% if checks.approved %}: {{ checks.approved }}{% endif %}<div class="tag">Admin &gt; Settings &gt; AI clinical assistant: who approved sharing de-identified data</div></td></tr>
+      <tr><td>{% if checks.on %}<span class="badge b-done">done</span>{% else %}<span class="badge b-cancelled">to do</span>{% endif %}</td>
+        <td><b>Switched on</b> in Settings<div class="tag">Model: {{ checks.model }}</div></td></tr>
+      <tr><td>{% if checks.doctors %}<span class="badge b-done">done</span>{% else %}<span class="badge b-cancelled">to do</span>{% endif %}</td>
+        <td><b>Doctors added</b> ({{ checks.doctors }})<div class="tag">Admin &gt; Users, role Doctor. Only doctors use the AI on patient screens.</div></td></tr>
+    </table>
+    {% if me.role == 'admin' %}<p><a class="btn small" href="{{ url_for('admin.settings') }}">Open Settings</a> <a class="btn small sec" href="{{ url_for('admin.users') }}">Add doctors</a></p>{% endif %}
+    <p class="tag" style="margin-top:8px">Status: {% if ready %}<b style="color:var(--green)">AI assistant is ON</b>{% else %}<b style="color:var(--red)">AI assistant is OFF</b> until every item above is done{% endif %}.</p>
+  </div>
+  <div class="card"><h2>Where doctors find it</h2>
+    <ul>
+      <li><b>Visit screen</b> (OPD queue &gt; Open): <i>Ask AI for suggestions</i> - possible diagnoses, red flags, tests, medicines matched to your pharmacy, care advice.</li>
+      <li><b>Inpatient chart</b> (Ward &gt; Open chart): the same, using vitals, NEWS2, lab results and current medicines.</li>
+      <li><b>This page</b>: general medical questions, e.g. doses, interactions, guidelines.</li>
+    </ul>
+    <p class="tag">Every suggestion is checked for allergy, duplicates and interactions. Nothing is ordered unless the doctor ticks it.</p>
+  </div>
+</div>
+{% if me.role in ('doctor','admin') %}
+<div class="card"><h2>Ask a general medical question</h2>
+  <form method="post" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').innerText='Asking AI...'">{{ csrf() }}
+    <textarea name="question" placeholder="e.g. Paracetamol dose for a 20 kg child with dengue? / Which antibiotics are safe in pregnancy for UTI?" style="min-height:90px">{{ question }}</textarea>
+    <p class="tag">Do not type patient names or numbers. For a specific patient, use Ask AI on the visit screen.</p>
+    <p><button class="btn" {{ '' if ready else 'disabled' }}>Ask AI</button></p>
+  </form>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  {% if answer %}<div class="warn-box" style="background:#f2f7ff;border-color:#c9dcfb;white-space:pre-wrap">{{ answer }}</div>
+    <p class="tag">AI can be wrong. Check against current guidelines and the patient's condition.</p>{% endif %}
+</div>
+{% endif %}
+<div class="card"><h2>Recent AI suggestions on patients</h2>
+  <table><tr><th>When</th><th>Doctor</th><th>Where</th><th>Model</th><th>Result</th><th>Ordered from it</th></tr>
+  {% for c in consults %}<tr><td>{{ c.requested_at|dt }}</td><td>{{ c.doctor.name if c.doctor }}</td>
+    <td>{% if c.purpose == 'discharge' %}Discharge summary drafted{% elif c.purpose == 'handover' %}Nursing handover drafted{% elif c.purpose == 'claimcheck' %}Claim pre-check{% elif c.purpose and c.purpose.startswith('preauth') %}Pre-auth justification{% elif c.purpose and c.purpose.startswith('opnote') %}Operation note drafted{% elif c.purpose == 'icd' %}Diagnosis codes suggested{% elif c.bill_id %}Bill checked for missed charges{% elif c.lab_order_id %}Lab result explained{% elif c.admission_id %}Inpatient chart{% else %}OPD visit{% endif %}</td><td class="tag">{{ c.model }}</td>
+    <td><span class="badge {{ 'b-done' if c.status == 'ok' else 'b-cancelled' }}">{{ c.status }}</span></td><td class="tag">{{ c.accepted or '-' }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">No AI suggestions yet.</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

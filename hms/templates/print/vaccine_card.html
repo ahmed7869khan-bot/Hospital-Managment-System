@@ -1,0 +1,11 @@
+{% extends "print/base.html" %}
+{% block doc %}
+<div class="doc-title">Vaccination card</div>
+<table class="info"><tr><td class="k">Child</td><td><b>{{ p.name }}</b></td><td class="k">UHID</td><td>{{ p.uhid }}</td>
+  <td class="k">Date of birth</td><td>{{ p.dob|d if p.dob else '-' }}</td><td class="k">Sex</td><td>{{ p.gender }}</td></tr></table>
+<table class="grid" style="margin-top:10px"><tr><th>Age</th><th>Vaccine</th><th>Due date</th><th>Given on</th><th>Batch</th><th>Signature</th></tr>
+{% for vac, rec, due_on, state in rows %}<tr><td>{{ vac.stage }}</td><td>{{ vac.name }}</td><td>{{ due_on|d if due_on else '' }}</td>
+  <td>{{ rec.given_on|d if rec else '' }}</td><td>{{ rec.batch_no if rec else '' }}</td><td>{{ (rec.nurse.name if rec and rec.nurse else '') }}</td></tr>{% endfor %}
+</table>
+<p class="muted" style="margin-top:8px">Bring this card at every visit. Ask the doctor about extra vaccines (e.g. typhoid, hepatitis A, influenza, HPV).</p>
+{% endblock %}

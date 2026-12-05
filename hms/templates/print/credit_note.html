@@ -1,0 +1,24 @@
+{% extends "print/base.html" %}
+{% block doc %}
+<div class="doc-title">Credit note</div>
+<table class="info"><tr>
+  <td><table class="info">
+    <tr><td class="k">Patient</td><td><b>{{ b.patient.name }}</b></td></tr>
+    <tr><td class="k">UHID</td><td>{{ b.patient.uhid }}</td></tr>
+  </table></td>
+  <td><table class="info">
+    <tr><td class="k">Credit note no.</td><td><b>{{ a.credit_note_no }}</b></td></tr>
+    <tr><td class="k">Date</td><td>{{ a.decided_at|dt }}</td></tr>
+    <tr><td class="k">Against invoice</td><td>{{ b.number }} ({{ b.finalised_at|d }})</td></tr>
+  </table></td>
+</tr></table>
+<table class="grid" style="margin-top:10px">
+  <tr><th>Description</th><th class="num">Qty</th><th class="num">Amount (₹)</th></tr>
+  {% for i in lines %}<tr><td>{{ i.description }}</td><td class="num">{{ i.qty|qty }}</td><td class="num">{{ '%.2f'|format((-i.amount)|float) }}</td></tr>{% endfor %}
+  <tr class="tot"><td colspan="2" class="num">Total credited</td><td class="num">{{ '%.2f'|format(total|float) }}</td></tr>
+</table>
+<div class="words">Amount: {{ words }}</div>
+<p style="margin-top:8px"><b>Reason:</b> {{ a.reason }}</p>
+<p class="muted">Requested by {{ a.requester.name }} · approved by {{ a.decider.name if a.decider }}</p>
+<div class="sign"><div>Patient / attendant</div><div>Authorised signatory</div></div>
+{% endblock %}

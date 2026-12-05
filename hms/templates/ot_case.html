@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+{% set doctor = me.role in ('doctor','admin') %}
+{% set clinical = me.role in ('doctor','nurse','admin') %}
+{% set open = s.status in ('scheduled','in_progress') %}
+<div class="card pt">
+  <div><div class="name">{{ s.procedure }}{% if s.side and s.side != 'Not applicable' %} ({{ s.side }}){% endif %}</div>
+    <div class="muted">{{ s.patient.name }} · {{ s.patient.uhid }} · {{ s.patient.age }}/{{ s.patient.gender }}{% if s.patient.allergies %} · <span class="alert">Allergy: {{ s.patient.allergies }}</span>{% endif %}</div>
+    <div class="muted">{{ s.theatre.name }} · {{ s.scheduled_at|dt }} ({{ s.minutes }} min) · {{ s.surgeon.name }}{% if s.assistant %} + {{ s.assistant }}{% endif %}
+      · {{ s.anaesthesia }}{% if s.anaesthetist %} ({{ s.anaesthetist.name }}){% endif %} · <b>{{ s.priority }}</b></div></div>
+  <span class="badge b-{{ {'scheduled':'booked','in_progress':'in_consult','completed':'done','cancelled':'cancelled'}[s.status] }}">{{ s.status.replace('_',' ') }}</span>
+  <a class="btn sec" href="{{ url_for('ot.board', day=s.scheduled_at.date().isoformat()) }}">OT board</a>
+  <a class="btn sec" href="{{ url_for('ward.chart', aid=s.admission_id) }}">Inpatient chart</a>
+  {% if family_on %}<a class="btn sec" href="{{ url_for('ward.chart', aid=s.admission_id) }}#family">Family updates ({{ family_count }})</a>{% endif %}
+  {% if s.note_at %}<a class="btn" href="{{ url_for('print.op_note', sid=s.id) }}" target="_blank">Print operation note</a>{% endif %}
+</div>
+{% if not s.consent and open %}<div class="warn-box"><b>Consent not recorded.</b> Written informed consent must be confirmed at Sign in.</div>{% endif %}
+{% if s.status == 'cancelled' %}<div class="warn-box">Cancelled: {{ s.cancel_reason }}</div>{% endif %}
+
+<h2 style="margin-top:8px">WHO surgical safety checklist</h2>
+<div class="grid" style="grid-template-columns:repeat(3,1fr)">
+  {% for step in steps %}{% set title, items = CHECKLIST[step] %}{% set done = cl.get(step) %}
+  <div class="card" style="{{ 'border-color:var(--green)' if done }}"><h2>{{ loop.index }}. {{ title }}</h2>
+    {% if done %}<p><span class="badge b-done">done</span> {{ done.by_name }} · {{ done.at.replace('T',' ') }}</p>
+      <ul style="margin:0;padding-left:18px">{% for it in items %}<li class="tag">✓ {{ it }}</li>{% endfor %}</ul>
+      {% if done.note %}<p class="tag">Note: {{ done.note }}</p>{% endif %}
+    {% elif clinical and open %}
+      <form method="post" action="{{ url_for('ot.check', sid=s.id, step=step) }}">{{ csrf() }}
+        {% for it in items %}<label class="check" style="margin:6px 0"><input type="checkbox" name="i{{ loop.index0 }}" value="1"> <span>{{ it }}</span></label>{% endfor %}
+        {% if step == 'sign_in' and not s.consent %}<label class="check" style="margin:6px 0"><input type="checkbox" name="consent" value="1"> <span><b>Written informed consent seen</b></span></label>{% endif %}
+        <input name="note" placeholder="Note (optional)" maxlength="255">
+        <button class="btn small" style="margin-top:8px">Confirm {{ title.split(' - ')[0] }}</button></form>
+    {% else %}<p class="muted">Not done.</p>{% endif %}
+  </div>{% endfor %}
+</div>
+
+{% if clinical %}<div class="card">
+  {% if s.status == 'scheduled' %}
+    <form method="post" action="{{ url_for('ot.status', sid=s.id) }}" class="inline">{{ csrf() }}<input type="hidden" name="action" value="start">
+      <button class="btn" {{ '' if step_done(s,'sign_in') and step_done(s,'time_out') else 'disabled' }}>Start surgery (incision)</button></form>
+    <form method="post" action="{{ url_for('ot.status', sid=s.id) }}" class="inline" style="margin-left:12px">{{ csrf() }}<input type="hidden" name="action" value="cancel">
+      <input name="reason" placeholder="Reason to cancel" style="width:220px"><button class="btn sec">Cancel surgery</button></form>
+  {% elif s.status == 'in_progress' %}
+    <p>Started {{ s.started_at|dt }}.</p>
+    <form method="post" action="{{ url_for('ot.status', sid=s.id) }}">{{ csrf() }}<input type="hidden" name="action" value="complete">
+      <button class="btn" {{ '' if step_done(s,'sign_out') else 'disabled' }}>Surgery completed - patient leaves theatre</button>
+      <span class="tag">Charges go to the bill at this step.</span></form>
+  {% elif s.status == 'completed' %}<p>Started {{ s.started_at|dt }} · ended {{ s.ended_at|dt }} · {{ ((s.ended_at - s.started_at).total_seconds() // 60)|int }} min{% if s.charged %} · charges added to the bill{% endif %}</p>
+    {% if family_on %}<form method="post" action="{{ url_for('ot.back_to_ward', sid=s.id) }}" class="inline">{{ csrf() }}
+      <button class="btn sec">Back to ward</button> <span class="tag">Sends a family update only. The surgery status does not change.</span></form>{% endif %}
+  {% endif %}
+</div>{% endif %}
+
+<div class="grid g2" id="note">
+  <div class="card"><h2>Operation note</h2>
+    {% if s.note_at %}<p class="tag">Saved by {{ s.note_author.name }} · {{ s.note_at|dt }}{% if s.note_ai %} · started from an AI draft{% endif %}</p>{% endif %}
+    {% set v = draft if draft and request.args.get('use') == 'ai' else s %}
+    {% if doctor and s.status in ('in_progress','completed') %}
+    <form method="post" action="{{ url_for('ot.note', sid=s.id) }}">{{ csrf() }}
+      {% if draft and request.args.get('use') == 'ai' %}<input type="hidden" name="from_ai" value="1"><p class="warn-box">The AI draft is filled in below. Check every line before saving.</p>{% endif %}
+      <div class="row"><div><label>Pre-operative diagnosis</label><input name="pre_op_diagnosis" value="{{ s.pre_op_diagnosis }}"></div>
+        <div><label>Post-operative diagnosis</label><input name="post_op_diagnosis" value="{{ v.post_op_diagnosis or '' }}"></div></div>
+      <label>Findings</label><textarea name="findings">{{ v.findings or '' }}</textarea>
+      <label>Procedure details (steps)</label><textarea name="procedure_details" style="min-height:140px" required>{{ v.procedure_details or '' }}</textarea>
+      <div class="row"><div><label>Implants / prosthesis (with lot no.)</label><input name="implants" value="{{ v.implants or '' }}"></div>
+        <div style="max-width:160px"><label>Blood loss (ml)</label><input type="number" min="0" name="blood_loss_ml" value="{{ v.blood_loss_ml if v.blood_loss_ml is not none else '' }}"></div></div>
+      <div class="row"><div><label>Complications</label><input name="complications" value="{{ v.complications or '' }}"></div>
+        <div><label>Specimen (sent for histopathology?)</label><input name="specimen" value="{{ v.specimen or '' }}"></div></div>
+      <label>Post-operative orders</label><textarea name="post_op_orders">{{ v.post_op_orders or '' }}</textarea>
+      <button class="btn">Save operation note</button>
+    </form>
+    {% elif s.note_at %}
+      <p><b>Post-op diagnosis:</b> {{ s.post_op_diagnosis }}</p><p><b>Findings:</b> <span class="pre">{{ s.findings }}</span></p>
+      <p><b>Procedure:</b></p><div class="pre">{{ s.procedure_details }}</div>
+      <p><b>Blood loss:</b> {{ s.blood_loss_ml or 0 }} ml · <b>Complications:</b> {{ s.complications or 'None' }}</p>
+    {% else %}<p class="muted">Written once the surgery starts.</p>{% endif %}
+  </div>
+  {% if doctor and s.status in ('in_progress','completed') %}<div class="card"><h2>AI: draft the note from your points</h2>
+    <p class="tag">Write the main points in your own words. The AI turns them into a full note; it must not add anything you did not write.
+      Only de-identified details are sent (no name, UHID or staff names).</p>
+    {% if ai_ready %}<form method="post" action="{{ url_for('ot.draft', sid=s.id) }}">{{ csrf() }}
+      <textarea name="points" style="min-height:140px" placeholder="e.g. lap chole, 4 ports, GB distended with multiple stones, calot's dissected, CVS achieved, cystic duct & artery clipped, GB removed in bag, no bile leak, EBL 20 ml, drain not placed"></textarea>
+      <button class="btn sec">Draft with AI</button></form>
+      {% if draft %}<p style="margin-top:10px"><a class="btn" href="{{ url_for('ot.case', sid=s.id, use='ai') }}#note">Use the AI draft in the form</a>
+        <span class="tag">{{ last.requested_at|dt }}</span></p>
+        <div class="tag pre" style="max-height:220px;overflow:auto">{{ draft.procedure_details }}</div>
+      {% elif last and last.status != 'ok' %}<p class="tag">{{ last.error }}</p>{% endif %}
+    {% else %}<p class="warn-box">The AI assistant is switched off. The admin can enable it in Settings.</p>{% endif %}
+  </div>{% endif %}
+</div>
+{% endblock %}

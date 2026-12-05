@@ -1,0 +1,10 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Specialties') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Our specialties')) }}
+<section class="ws-sec"><div class="wrap">
+  {% if depts %}<div class="ws-grid">{% for d in depts %}{{ p.spec_card(d) }}{% endfor %}</div>
+  {% else %}<div class="ws-empty">{{ t('Coming soon.') }}</div>{% endif %}
+</div></section>
+{% endblock %}

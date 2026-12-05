@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_forms.html" import field_input %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p class="sub"><a href="{{ url_for('admin.masters') }}">← Master data</a> · {{ total }} records</p>
+{% if key == 'icd' %}<p><a class="btn sec" href="{{ url_for('icd.import_codes') }}">Import the official ICD-10 list (CSV / Excel)</a></p>{% endif %}
+<div class="card"><h2>Add</h2>
+  <form method="post" class="row">{{ csrf() }}
+    {% for f in fields if f[2] != 'long' %}<div><label>{{ f[1] }}</label>{{ field_input(f, None, depts_obj, centres_obj, fk) }}</div>{% endfor %}
+    <div style="flex:0"><button class="btn">Add</button></div>
+  </form>
+</div>
+<div class="card">
+  <form method="get" class="inline" style="margin-bottom:10px"><input name="q" value="{{ q }}" placeholder="Search" style="width:280px"><button class="btn sec">Search</button></form>
+  <table>
+    <tr>{% for f in fields if f[2] != 'long' %}<th>{{ f[1] }}</th>{% endfor %}<th></th></tr>
+    {% for r in rows %}<tr>
+      {% for name, label, kind, opts in fields if kind != 'long' %}<td>{% set v = r[name] %}
+        {% if kind == 'bool' %}{{ 'Yes' if v else 'No' }}{% elif kind == 'money' %}{{ v|inr }}{% elif kind == 'dept' %}{{ depts.get(v, '') }}{% elif kind == 'centre' %}{{ centres.get(v, '') }}{% elif kind in ('payer', 'service', 'labtest') %}{{ dict(fk.get(kind, [])).get(v, '') }}{% elif kind == 'date' %}{{ v|d }}{% else %}{{ v if v is not none else '' }}{% endif %}</td>{% endfor %}
+      <td class="right"><a class="btn small sec" href="{{ url_for('admin.master_edit', key=key, oid=r.id) }}">Edit</a></td></tr>
+    {% else %}<tr><td colspan="{{ fields|rejectattr(2, 'eq', 'long')|list|length + 1 }}" class="muted">Nothing here yet.</td></tr>{% endfor %}
+  </table>
+  {% if rows|length >= 500 %}<p class="pager">Showing the first 500. Search to narrow down.</p>{% endif %}
+</div>
+{% endblock %}

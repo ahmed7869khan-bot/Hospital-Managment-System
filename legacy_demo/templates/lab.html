@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Lab worklist</h1>
+<p class="sub">Orders arrive here the moment a doctor sends them. Reports go straight back to the doctor and the patient record.</p>
+<div class="card">
+  <table>
+    <tr><th>Order</th><th>Patient</th><th>Test</th><th>Normal range</th><th>Status</th><th>Result</th></tr>
+    {% for o in pending %}
+    <tr><td>#{{ o.id }}<div class="tag">{{ o.ordered_at }}</div></td><td><b>{{ o.name }}</b><div class="tag">{{ o.uhid }} · {{ o.doctor }}</div></td>
+      <td>{{ o.test }}<div class="tag">{{ o.sample }}</div></td><td>{{ o.normal_range }} {{ o.unit if o.unit != '-' }}</td>
+      <td><span class="badge b-{{ o.status }}">{{ o.status }}</span></td>
+      <td>{% if me.role in ('lab','admin') %}
+        {% if o.status == 'ordered' %}
+          <form method="post" action="{{ url_for('lab_collect', oid=o.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn small sec">Sample collected</button></form>
+        {% else %}
+          <form method="post" action="{{ url_for('lab_report', oid=o.id) }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <input name="result" placeholder="Result" style="width:150px" required>
+            <select name="flag"><option value="">Normal</option><option>High</option><option>Low</option><option>Critical</option></select>
+            <button class="btn small">Save report</button></form>
+        {% endif %}{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">No pending tests.</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="card"><h2>Recently reported</h2>
+  <table><tr><th>Patient</th><th>Test</th><th>Result</th><th>Reported</th></tr>
+  {% for o in done %}<tr><td>{{ o.name }} <span class="tag">{{ o.uhid }}</span></td><td>{{ o.test }}</td><td>{{ o.result }} {% if o.flag %}<span class="alert">{{ o.flag }}</span>{% endif %}</td><td class="muted">{{ o.reported_at }}</td></tr>{% endfor %}
+  </table></div>
+{% endblock %}

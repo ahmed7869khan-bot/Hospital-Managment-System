@@ -1,0 +1,15 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Compare packages') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Compare packages'), (t('Health packages'), url_for('site.packages')), photo=stock('checkup')) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-box" style="overflow-x:auto">
+  <table class="ws-cmp">
+    <tr><th></th>{% for k in packs %}<th><a href="{{ url_for('site.package', pid=k.id) }}">{{ pick(k.name, k.name_ur) }}</a><br><span class="pr">{{ k.price|inr }}</span></th>{% endfor %}</tr>
+    <tr><td>{{ t('Suitable for') }}</td>{% for k in packs %}<td>{{ k.for_whom }}</td>{% endfor %}</tr>
+    {% for r in rows %}<tr><td>{{ r }}</td>{% for k in packs %}<td class="c">{% if r.lower() in has[k.id] %}<span class="yes">✓</span>{% else %}<span class="no">-</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+    <tr><td></td>{% for k in packs %}<td class="c"><a class="ws-btn" href="{{ url_for('site.book', package=k.id) }}">{{ t('Book now') }}</a></td>{% endfor %}</tr>
+  </table>
+  <p class="muted" style="font-size:13px">{{ t('Prices shown are a guide and may change; the bill at the hospital is final.') }}</p>
+</div></div></section>
+{% endblock %}

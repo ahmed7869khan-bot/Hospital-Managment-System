@@ -1,0 +1,43 @@
+{# Coded diagnoses panel. Needs P = dx_panel(visit=...) or dx_panel(admission=...), and can_edit. #}
+<div class="card" id="dx"><h2>Diagnosis codes (ICD-10)</h2>
+  {% if P.dx %}<table>{% for d in P.dx %}<tr><td><b class="code">{{ d.code }}</b></td><td>{{ d.title }}
+      {% if d.is_primary %}<span class="badge b-done">primary</span>{% endif %}{% if d.via == 'ai' %}<span class="tag"> · from AI suggestion</span>{% endif %}</td>
+    <td class="right">{% if can_edit %}
+      {% if not d.is_primary %}<form method="post" action="{{ url_for('icd.change', did=d.id, action='primary') }}" class="inline">{{ csrf() }}<button class="btn small sec">Make primary</button></form>{% endif %}
+      <form method="post" action="{{ url_for('icd.change', did=d.id, action='remove') }}" class="inline">{{ csrf() }}<button class="btn small sec">Remove</button></form>{% endif %}</td></tr>{% endfor %}</table>
+  {% else %}<p class="muted">No coded diagnosis yet.</p>{% endif %}
+  {% if can_edit %}
+    {% if P.icd_count == 0 %}<p class="warn-box">The ICD-10 code list is empty. The admin can import it in Master data > ICD-10 codes.</p>
+    {% else %}
+    <form method="post" action="{{ url_for('icd.add', kind=P.dx_kind, ident=P.dx_id) }}" class="row" style="margin-top:10px" autocomplete="off">{{ csrf() }}
+      <div><label>Search by code or words (e.g. "dengue", "J06")</label>
+        <input name="code" list="icd-list-{{ P.dx_id }}" class="icd-search" data-list="icd-list-{{ P.dx_id }}" placeholder="Type 2+ letters" required>
+        <datalist id="icd-list-{{ P.dx_id }}"></datalist></div>
+      <div style="flex:0"><button class="btn small">Add code</button></div>
+    </form>
+    <script>
+    document.querySelectorAll('.icd-search').forEach(function (inp) {
+      var list = document.getElementById(inp.dataset.list), t;
+      inp.addEventListener('input', function () {
+        clearTimeout(t);
+        var q = inp.value.trim();
+        if (q.length < 2 || /^[A-Z]\d\d/.test(q) && q.indexOf(' ') > 0) return;
+        t = setTimeout(function () {
+          fetch('{{ url_for('icd.search') }}?q=' + encodeURIComponent(q), {credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (rows) {
+            list.innerHTML = '';
+            rows.forEach(function (x) { var o = document.createElement('option'); o.value = x.code + ' ' + x.title; list.appendChild(o); });
+          });
+        }, 200);
+      });
+    });
+    </script>{% endif %}
+    {% if P.dx_ready %}<form method="post" action="{{ url_for('icd.suggest', kind=P.dx_kind, ident=P.dx_id) }}" style="margin-top:8px">{{ csrf() }}
+      <button class="btn small sec">AI: suggest codes from the diagnosis text</button></form>{% endif %}
+    {% if P.dx_ai %}<div style="margin-top:10px"><b>AI suggestions</b> <span class="tag">{{ P.dx_ai_last.requested_at|dt }} - check each one</span>
+      <table>{% for s in P.dx_ai %}<tr><td class="code">{{ s.code }}</td><td>{{ s.row.title if s.row else s.title }}<div class="tag">{{ s.reason }}</div></td>
+        <td class="right">{% if s.have %}<span class="tag">added</span>
+          {% elif s.row %}<form method="post" action="{{ url_for('icd.add', kind=P.dx_kind, ident=P.dx_id) }}">{{ csrf() }}<input type="hidden" name="code" value="{{ s.row.code }}"><input type="hidden" name="via" value="ai"><button class="btn small">Add {{ s.row.code }}</button></form>
+          {% else %}<span class="tag">not in your code list</span>{% endif %}</td></tr>{% endfor %}</table></div>
+    {% elif P.dx_ai_last and P.dx_ai_last.status != 'ok' %}<p class="tag">{{ P.dx_ai_last.error }}</p>{% endif %}
+  {% endif %}
+</div>

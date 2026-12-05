@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Website messages: themes</h1>
+<p class="sub">The AI groups the messages sent through the website contact form into themes and suggests actions.
+  Names and phone numbers are removed before sending.</p>
+<div class="card"><form method="post" class="inline">{{ csrf() }}
+  <label>Messages from the last</label><select name="days">{% for d in (7, 30, 90) %}<option value="{{ d }}" {{ 'selected' if d == 30 }}>{{ d }} days</option>{% endfor %}</select>
+  <button class="btn" {{ '' if ready else 'disabled' }}>Summarise with AI</button>
+  {% if not ready %}<span class="muted">The AI assistant is not switched on yet.</span>{% endif %}
+</form></div>
+{% if last %}{% set d = last.data %}
+<div class="grid g2">
+  <div class="card"><h2>Summary</h2>
+    <p class="tag">{{ last.count }} messages, last {{ last.days }} days · made {{ last.at.replace('T', ' ') }} by {{ last.by }} · AI draft</p>
+    <p>{{ d.summary }}</p>
+    {% if d.urgent %}<h2>Needs attention</h2><ul>{% for u in d.urgent %}<li><b>{{ u }}</b></li>{% endfor %}</ul>{% endif %}
+    <h2>Suggested actions</h2><ul>{% for a in d.actions %}<li>{{ a }}</li>{% endfor %}</ul>
+  </div>
+  <div class="card"><h2>Themes</h2>
+    <table><tr><th>Theme</th><th>Messages</th><th>Example</th></tr>
+      {% for t in d.themes|sort(attribute='count', reverse=True) %}<tr><td>{{ t.theme }}</td><td class="num">{{ t.count }}</td><td class="muted">"{{ t.example }}"</td></tr>{% endfor %}</table>
+    <p class="muted" style="margin-top:8px"><a href="{{ url_for('inbox.requests') }}">Open the inbox</a> to read and answer the messages themselves.</p>
+  </div>
+</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% set title = pick(c.name, c.name_ur) %}
+{% block title %}{{ title }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(title, (t('Centres of excellence'), url_for('site.centres')), photo=stock(c.photo)) }}
+<section class="ws-sec"><div class="wrap">
+  <div class="ws-box" style="margin-bottom:30px">{% for para in lines(pick(c.description, c.description_ur)) %}<p>{{ para }}</p>{% endfor %}
+    <a class="ws-btn" href="{{ url_for('site.book', specialty=depts[0].id) }}">{{ t('Book appointment') }}</a></div>
+  <h2 class="ws-cat">{{ t('Specialties in this centre') }}</h2>
+  <div class="ws-grid">{% for d in depts %}{{ p.spec_card(d) }}{% endfor %}</div>
+  {% if doctors %}<h2 class="ws-cat">{{ t('Our doctors') }}</h2><div class="ws-docs">{% for d in doctors %}{{ p.doc_card(d) }}{% endfor %}</div>{% endif %}
+</div></section>
+{% endblock %}

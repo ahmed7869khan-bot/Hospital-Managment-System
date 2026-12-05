@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+{% set editable = v.status == 'open' %}
+<div class="card pt">
+  <div><div class="name">{{ p.name }}</div>
+    <div class="muted">{{ p.uhid }} · {{ p.dob|age }} yrs · {{ p.gender }} · {{ 'Ward round' if v.admission_id else 'OPD visit' }} with {{ v.doctor }} · {{ v.date }}</div></div>
+  {% if p.allergies %}<span class="alert">Allergy: {{ p.allergies }}</span>{% endif %}
+  <span class="badge b-{{ v.status }}">{{ v.status }}</span>
+</div>
+<div class="grid g2">
+  <div>
+    <div class="card"><h2>Vitals</h2>
+      <form method="post" action="{{ url_for('visit_vitals', vid=v.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <div class="row">
+          <div><label>Temp (°F)</label><input name="temp" value="{{ v.temp }}" {{ '' if editable else 'disabled' }}></div>
+          <div><label>BP</label><input name="bp" value="{{ v.bp }}" placeholder="120/80" {{ '' if editable else 'disabled' }}></div>
+          <div><label>Pulse</label><input name="pulse" value="{{ v.pulse }}" {{ '' if editable else 'disabled' }}></div>
+          <div><label>SpO2 %</label><input name="spo2" value="{{ v.spo2 }}" {{ '' if editable else 'disabled' }}></div>
+          <div><label>Weight kg</label><input name="weight" value="{{ v.weight }}" {{ '' if editable else 'disabled' }}></div>
+        </div>
+        {% if editable %}<p><button class="btn small">Save vitals</button></p>{% endif %}
+      </form>
+    </div>
+    {% if me.role in ('doctor','admin') %}
+    <div class="card"><h2>Consultation notes</h2>
+      <form method="post" action="{{ url_for('visit_notes', vid=v.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <label>Complaints</label><textarea name="complaints" {{ '' if editable else 'disabled' }}>{{ v.complaints }}</textarea>
+        <label>Diagnosis</label><input name="diagnosis" value="{{ v.diagnosis }}" {{ '' if editable else 'disabled' }}>
+        <label>Notes / advice</label><textarea name="notes" {{ '' if editable else 'disabled' }}>{{ v.notes }}</textarea>
+        {% if editable %}<p><button class="btn small">Save notes</button></p>{% endif %}
+      </form>
+    </div>
+    {% endif %}
+    <div class="card"><h2>History</h2>
+      <table>{% for h in history %}<tr><td>{{ h.date[:10] }}</td><td>{{ h.doctor }}</td><td>{{ h.diagnosis or h.complaints }}</td></tr>
+      {% else %}<tr><td class="muted">First visit.</td></tr>{% endfor %}</table>
+      {% if past_labs %}<h2 style="margin-top:14px">Past reports</h2>
+      <table>{% for l in past_labs %}<tr><td>{{ l.test }}</td><td>{{ l.result }}</td><td class="muted">{{ (l.reported_at or '')[:10] }}</td></tr>{% endfor %}</table>{% endif %}
+    </div>
+  </div>
+  <div>
+    <div class="card"><h2>Lab and imaging orders</h2>
+      <table>{% for l in labs %}<tr><td>{{ l.test }}</td><td>{{ l.result }} {% if l.flag %}<span class="alert">{{ l.flag }}</span>{% endif %}</td><td><span class="badge b-{{ l.status }}">{{ l.status }}</span></td></tr>
+      {% else %}<tr><td class="muted">No tests ordered.</td></tr>{% endfor %}</table>
+      {% if editable and me.role in ('doctor','admin') %}
+      <form method="post" action="{{ url_for('visit_lab', vid=v.id) }}" style="margin-top:12px">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <label>Order tests (hold Ctrl to pick several)</label>
+        <select name="test_id" multiple size="5">{% for t in tests %}<option value="{{ t.id }}">{{ t.name }} · {{ t.price|inr }}</option>{% endfor %}</select>
+        <p><button class="btn small">Send to lab</button></p>
+      </form>{% endif %}
+    </div>
+    <div class="card"><h2>Prescription</h2>
+      <table>{% for r in rx %}<tr><td>{{ r.generic }} {{ r.strength }} {{ r.form }}</td><td>{{ r.dose }} · {{ r.frequency }} · {{ r.days }}d · qty {{ r.qty }}</td><td><span class="badge b-{{ r.status }}">{{ r.status }}</span></td></tr>
+      {% else %}<tr><td class="muted">No medicines yet.</td></tr>{% endfor %}</table>
+      {% if editable and me.role in ('doctor','admin') %}
+      <form method="post" action="{{ url_for('visit_rx', vid=v.id) }}" style="margin-top:12px">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <label>Medicine</label><select name="item_id">{% for i in items %}<option value="{{ i.id }}">{{ i.generic }} {{ i.strength }} {{ i.form }} (stock {{ i.stock }})</option>{% endfor %}</select>
+        <div class="row">
+          <div><label>Dose</label><input name="dose" value="1"></div>
+          <div><label>Frequency</label><select name="frequency"><option>Once a day</option><option selected>Twice a day</option><option>Three times a day</option><option>At night</option><option>When needed</option></select></div>
+          <div><label>Days</label><input name="days" type="number" value="5" min="1"></div>
+          <div><label>Quantity</label><input name="qty" type="number" value="10" min="1"></div>
+        </div>
+        <p><button class="btn small">Send to pharmacy</button></p>
+      </form>{% endif %}
+    </div>
+    {% if editable and me.role in ('doctor','admin') %}
+    <div class="card"><form method="post" action="{{ url_for('visit_close', vid=v.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <button class="btn">Finish visit</button> <span class="muted">Closes the visit. Pending tests and medicines still go ahead.</span></form></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

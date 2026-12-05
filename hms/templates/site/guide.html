@@ -1,0 +1,9 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Patient guide') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Patient guide')) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-guide">
+  {% for title, text in sections %}<div class="ws-box"><h2>{{ title }}</h2><ul class="ws-ticks">{% for x in lines(text) %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endfor %}
+</div></div></section>
+{% endblock %}

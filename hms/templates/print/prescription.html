@@ -1,0 +1,45 @@
+{% extends "print/base.html" %}
+{% block doc %}
+{% macro lbl(en) %}{{ en }}{% if L.get(en) %} <span class="loc">/ {{ L[en] }}</span>{% endif %}{% endmacro %}
+{% if lang != 'en' %}<style>.loc { font-family:"Nirmala UI","Mangal","Noto Sans Devanagari","Segoe UI",sans-serif; font-weight:600; }
+  .rtl { direction:rtl; unicode-bidi:embed; font-family:"Segoe UI","Noto Nastaliq Urdu",sans-serif; }
+  .tick { text-align:center; font-size:15px; } .big-note { margin-top:10px; border:1px dashed #999; padding:6px 10px; font-size:12.5px; }</style>{% endif %}
+<table class="info"><tr>
+  <td><b style="font-size:14px">{{ v.doctor.name }}</b><div class="muted">{{ v.doctor.department.name if v.doctor.department }}{% if v.doctor.registration_no %} · Reg. no. {{ v.doctor.registration_no }}{% endif %}</div></td>
+  <td class="num">Date: {{ v.started_at|dt }}</td>
+</tr></table>
+<table class="info" style="margin-top:8px;border-top:1px solid #ccd;padding-top:6px"><tr>
+  <td class="k">Patient</td><td><b>{{ p.name }}</b></td><td class="k">UHID</td><td>{{ p.uhid }}{% if p.abha %}<br><span style="font-size:90%">ABHA {{ p.abha }}</span>{% endif %}</td>
+  <td class="k">Age / sex</td><td>{{ p.age }} / {{ p.gender }}</td>{% if v.weight %}<td class="k">Weight</td><td>{{ v.weight }} kg</td>{% endif %}
+</tr></table>
+{% if p.allergies %}<p class="flag">{{ lbl('Allergies') }}: {{ p.allergies }}</p>{% endif %}
+{% if v.temp or v.bp or v.pulse or v.spo2 %}<p class="muted">Vitals: {% if v.temp %}Temp {{ v.temp }}°F {% endif %}{% if v.bp %}· BP {{ v.bp }} {% endif %}{% if v.pulse %}· Pulse {{ v.pulse }} {% endif %}{% if v.spo2 %}· SpO2 {{ v.spo2 }}%{% endif %}</p>{% endif %}
+{% if v.complaints %}<div class="sec">{{ lbl('Complaints') }}</div><div class="pre">{{ v.complaints }}</div>{% endif %}
+{% set coded = coded_for_visit(v) %}
+{% if v.diagnosis or coded %}<div class="sec">{{ lbl('Diagnosis') }}</div><div>{{ v.diagnosis }}</div>
+  {% if coded %}<div style="font-size:11px">ICD-10: {% for d in coded %}<b>{{ d.code }}</b> {{ d.title }}{{ '; ' if not loop.last }}{% endfor %}</div>{% endif %}{% endif %}
+<div class="sec" style="font-size:16px">℞</div>
+<table class="grid">
+  {% if lang == 'en' %}
+  <tr><th style="width:5%">#</th><th>Medicine</th><th>Dose</th><th>How often</th><th class="num">Days</th><th class="num">Qty</th></tr>
+  {% for r in rx %}<tr><td>{{ loop.index }}</td><td><b>{{ r.item.label }}</b>{% if r.item.brand %}<div class="muted">{{ r.item.brand }}</div>{% endif %}</td>
+    <td>{{ r.dose }}</td><td>{{ r.frequency }}</td><td class="num">{{ r.days }}</td><td class="num">{{ r.qty }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">No medicines prescribed.</td></tr>{% endfor %}
+  {% else %}
+  <tr><th style="width:4%">#</th><th>{{ lbl('Medicine') }}</th><th>{{ lbl('Dose') }}</th><th>{{ lbl('How often') }}</th>
+    <th class="tick">☀<br><span class="loc">{{ L['Morning'] }}</span></th><th class="tick">☀<br><span class="loc">{{ L['Afternoon'] }}</span></th>
+    <th class="tick">🌙<br><span class="loc">{{ L['Night'] }}</span></th><th class="num">{{ lbl('Days') }}</th></tr>
+  {% for r in rx %}{% set tm = timing(r.frequency) %}<tr><td>{{ loop.index }}</td>
+    <td><b>{{ r.item.label }}</b>{% if r.item.brand %}<div class="muted">{{ r.item.brand }}</div>{% endif %}</td><td>{{ r.dose }}</td>
+    <td><span class="loc {{ 'rtl' if lang == 'ur' }}">{{ freq_local(r.frequency, lang) }}</span><div class="muted" style="font-size:10px">{{ r.frequency }}</div></td>
+    {% if tm %}{% for x in tm %}<td class="tick">{{ '✔' if x else '—' }}</td>{% endfor %}{% else %}<td colspan="3" class="tick muted">—</td>{% endif %}
+    <td class="num">{{ r.days }} <span class="loc">{{ L['days'] }}</span></td></tr>
+  {% else %}<tr><td colspan="8" class="muted">No medicines prescribed.</td></tr>{% endfor %}
+  {% endif %}
+</table>
+{% if tests %}<div class="sec">{{ lbl('Investigations advised') }}</div><div>{% for t in tests %}{{ t.test.name }}{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+{% if v.notes %}<div class="sec">{{ lbl('Advice') }}</div><div class="pre">{{ v.notes }}</div>{% endif %}
+{% if lang != 'en' %}<div class="big-note loc {{ 'rtl' if lang == 'ur' }}">{{ L['note'] }}</div>{% endif %}
+{% if v.appointment and v.appointment.mode == 'Video' %}<p style="font-size:11px;margin-top:8px"><b>Teleconsultation</b> (video) on {{ v.started_at|dt }}, with the patient's consent, as per the Telemedicine Practice Guidelines 2020. Examination was limited to what could be seen on video.</p>{% endif %}
+<div class="sign"><div></div><div>{{ v.doctor.name }}<br>Signature</div></div>
+{% endblock %}

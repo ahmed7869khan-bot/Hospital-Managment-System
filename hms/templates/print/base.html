@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ title }}</title>
+<style>
+  @page { size: {{ '80mm auto' if size == '80mm' else 'A4' }}; margin: {{ '4mm' if size == '80mm' else '14mm 14mm 16mm' }}; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; background: #e9edf1; font-size: {{ '11px' if size == '80mm' else '12.5px' }}; }
+  .sheet { background: #fff; margin: 16px auto; padding: {{ '6px' if size == '80mm' else '28px 34px' }}; width: {{ '80mm' if size == '80mm' else '210mm' }}; min-height: {{ 'auto' if size == '80mm' else '297mm' }}; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
+  .toolbar { position: sticky; top: 0; background: #12264e; color: #fff; padding: 10px 16px; display: flex; gap: 10px; align-items: center; font-size: 14px; z-index: 5; }
+  .toolbar button, .toolbar a { background: #fff; color: #12264e; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: bold; cursor: pointer; text-decoration: none; font-size: 13px; }
+  .toolbar .hint { opacity: .8; font-size: 12px; margin-left: auto; }
+  .lh { display: flex; gap: 14px; align-items: center; border-bottom: 2px solid #12264e; padding-bottom: 10px; margin-bottom: 12px; }
+  .lh img { max-height: 64px; max-width: 140px; }
+  .lh .hn { font-size: 20px; font-weight: bold; color: #12264e; }
+  .lh .ha { color: #333; font-size: 11.5px; line-height: 1.45; }
+  .doc-title { text-align: center; font-size: 15px; font-weight: bold; letter-spacing: 1px; margin: 6px 0 12px; text-transform: uppercase; }
+  table { width: 100%; border-collapse: collapse; }
+  .info td { padding: 3px 6px 3px 0; vertical-align: top; }
+  .info td.k { color: #555; white-space: nowrap; width: 1%; }
+  .grid th, .grid td { border: 1px solid #bbb; padding: 5px 7px; text-align: left; vertical-align: top; }
+  .grid th { background: #eef2f6; font-size: 11.5px; }
+  .num { text-align: right !important; white-space: nowrap; }
+  .tot td { font-weight: bold; }
+  .sec { font-weight: bold; color: #12264e; margin: 14px 0 6px; font-size: 13px; border-bottom: 1px solid #ccd; padding-bottom: 2px; }
+  .flag { font-weight: bold; color: #b00020; }
+  .muted { color: #555; }
+  .sign { margin-top: 48px; display: flex; justify-content: space-between; gap: 30px; }
+  .sign div { border-top: 1px solid #333; padding-top: 4px; min-width: 180px; text-align: center; font-size: 11.5px; }
+  .foot { margin-top: 22px; border-top: 1px solid #ccc; padding-top: 6px; font-size: 10.5px; color: #555; text-align: center; }
+  .words { margin-top: 8px; font-style: italic; }
+  .small .lh { display: block; text-align: center; } .small .lh img { max-height: 40px; } .small .lh .hn { font-size: 14px; }
+  .small .doc-title { font-size: 12px; margin: 4px 0 8px; } .small .sign { margin-top: 26px; }
+  .pre { white-space: pre-wrap; }
+  @media print { body { background: #fff; } .toolbar { display: none; } .sheet { box-shadow: none; margin: 0; padding: 0; width: auto; min-height: 0; } }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button onclick="window.print()">Print</button>
+  <a href="javascript:history.back()">Back</a>
+  {% if size == '80mm' %}<a href="?size=a4">A4 size</a>{% else %}<a href="?size=80mm">80 mm receipt size</a>{% endif %}
+  <span class="hint">To save a PDF: Print → choose "Save as PDF" as the printer.</span>
+</div>
+<div class="sheet {{ 'small' if size == '80mm' }}">
+  <div class="lh">
+    {% if h.has_logo %}<img src="{{ url_for('print.logo') }}" alt="">{% endif %}
+    <div>
+      <div class="hn">{{ h.hospital_name or 'Hospital' }}</div>
+      <div class="ha">{{ h.hospital_address }}{% if h.hospital_phone %}<br>Phone {{ h.hospital_phone }}{% endif %}{% if h.hospital_email %} · {{ h.hospital_email }}{% endif %}
+        {% if h.hospital_gstin %}<br>GSTIN {{ h.hospital_gstin }}{% endif %}{% if h.hospital_reg_no %} · Reg. {{ h.hospital_reg_no }}{% endif %}</div>
+    </div>
+  </div>
+  {% block doc %}{% endblock %}
+  <div class="foot">{{ h.print_footer or 'This is a computer-generated document.' }} · Printed {{ now_dt.strftime('%d %b %Y %H:%M') }} by {{ me.name if me else 'patient portal' }}</div>
+</div>
+{% if auto %}<script>window.addEventListener('load', function () { window.print(); });</script>{% endif %}
+</body>
+</html>

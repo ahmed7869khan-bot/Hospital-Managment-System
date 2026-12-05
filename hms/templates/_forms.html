@@ -1,0 +1,10 @@
+{% macro field_input(f, obj, depts_list, centres_list=[], fk={}) %}{% set name, label, kind, opts = f %}{% set val = obj[name] if obj else None %}
+  {% if kind == 'bool' %}<select name="{{ name }}"><option value="1" {{ 'selected' if val or val is none }}>Yes</option><option value="0" {{ 'selected' if val == False }}>No</option></select>
+  {% elif kind == 'select' %}<select name="{{ name }}">{% for o in opts %}<option {{ 'selected' if val == o }}>{{ o }}</option>{% endfor %}</select>
+  {% elif kind == 'dept' %}<select name="{{ name }}"><option value="">-</option>{% for d in depts_list %}<option value="{{ d.id }}" {{ 'selected' if val == d.id }}>{{ d.name }}</option>{% endfor %}</select>
+  {% elif kind in ('money','num','int') %}<input name="{{ name }}" type="number" min="0" step="{{ '1' if kind == 'int' else '0.01' }}" value="{{ val if val is not none else '' }}">
+  {% elif kind == 'centre' %}<select name="{{ name }}"><option value="">-</option>{% for c in centres_list %}<option value="{{ c.id }}" {{ 'selected' if val == c.id }}>{{ c.name }}</option>{% endfor %}</select>
+  {% elif kind in ('payer', 'service', 'labtest') %}<select name="{{ name }}"><option value="">-</option>{% for i, label in fk.get(kind, []) %}<option value="{{ i }}" {{ 'selected' if val == i }}>{{ label }}</option>{% endfor %}</select>
+  {% elif kind == 'date' %}<input name="{{ name }}" type="date" value="{{ val.isoformat() if val else '' }}">
+  {% elif kind == 'long' %}<textarea name="{{ name }}" rows="4">{{ val or '' }}</textarea>
+  {% else %}<input name="{{ name }}" value="{{ val or '' }}">{% endif %}{% endmacro %}

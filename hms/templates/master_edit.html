@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_forms.html" import field_input %}
+{% block content %}
+<h1>Edit · {{ title }}</h1>
+<p class="sub"><a href="{{ url_for('admin.master_list', key=key) }}">← {{ title }}</a></p>
+<div class="card" style="max-width:760px">
+  <form method="post" enctype="multipart/form-data">{{ csrf() }}
+    {% for f in fields %}<label>{{ f[1] }}</label>{{ field_input(f, obj, depts, centres_obj, fk) }}{% endfor %}
+    {% if key == 'departments' %}
+      <label>Website photo (PNG, JPEG or WebP, under 2 MB; landscape works best). Only photos the hospital owns or has a licence for, never patients.</label>
+      {% if photo_url %}<p class="row" style="align-items:center"><img src="{{ photo_url }}" alt="" style="max-height:90px;flex:0;border-radius:6px">
+        <label class="check" style="margin:0"><input type="checkbox" name="remove_photo" value="1"><span>Remove my uploaded photo (goes back to the standard photo)</span></label></p>{% endif %}
+      <input type="file" name="photo" accept="image/png,image/jpeg,image/webp">
+    {% endif %}
+    <p><button class="btn">Save</button> <span class="tag">To retire a record, set Active to No. Records are never deleted so old bills stay correct.</span></p>
+  </form>
+</div>
+{% endblock %}

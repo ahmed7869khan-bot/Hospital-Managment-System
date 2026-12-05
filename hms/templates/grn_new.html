@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Receive goods{% if supplier %} · {{ supplier.name }}{% endif %}</h1>
+<p class="sub">{% if po %}Against {{ po.number }}. Lines still pending are filled in; enter batch, expiry and MRP from the supplier's invoice.{% else %}Enter each line from the supplier's invoice.{% endif %}
+  Expired batches are refused. Check the delivery physically before posting - a posted receipt cannot be edited.</p>
+{% include "_pharmacy_tabs.html" %}
+<form method="post" class="card">{{ csrf() }}
+  {% if po %}<input type="hidden" name="po_id" value="{{ po.id }}">{% elif supplier %}<input type="hidden" name="supplier_id" value="{{ supplier.id }}">{% endif %}
+  <div class="row">
+    <div><label>Supplier invoice no. *</label><input name="invoice_no" value="{{ form.get('invoice_no','') }}" required></div>
+    <div style="max-width:200px"><label>Invoice date</label><input type="date" name="invoice_date" value="{{ form.get('invoice_date','') }}"></div>
+    <div><label>Notes</label><input name="notes" value="{{ form.get('notes','') }}"></div>
+  </div>
+  <table style="margin-top:12px">
+    <tr><th style="width:26%">Item</th><th>Batch</th><th>Expiry</th><th>Qty</th><th>Free</th><th>Rate</th><th>MRP</th><th>GST %</th></tr>
+    {% for i in range(rows_n) %}{% set pl = prefill[i] if i < prefill|length else None %}
+    <tr>
+      <td>{% if pl %}<input type="hidden" name="poline_{{ i }}" value="{{ pl.id }}">{% endif %}
+        <select name="item_{{ i }}"><option value="">-</option>{% for it in items %}<option value="{{ it.id }}" {{ 'selected' if (pl and pl.item_id == it.id) or form.get('item_' ~ i) == it.id|string }}>{{ it.label }}</option>{% endfor %}</select></td>
+      <td><input name="batch_{{ i }}" value="{{ form.get('batch_' ~ i, '') }}" style="min-width:90px"></td>
+      <td><input type="date" name="expiry_{{ i }}" value="{{ form.get('expiry_' ~ i, '') }}"></td>
+      <td><input name="qty_{{ i }}" type="number" min="0" value="{{ form.get('qty_' ~ i, pl.pending if pl else '') }}" style="width:80px"></td>
+      <td><input name="free_{{ i }}" type="number" min="0" value="{{ form.get('free_' ~ i, '0') }}" style="width:70px"></td>
+      <td><input name="rate_{{ i }}" type="number" min="0" step="0.01" value="{{ form.get('rate_' ~ i, pl.rate if pl else '') }}" style="width:90px"></td>
+      <td><input name="mrp_{{ i }}" type="number" min="0" step="0.01" value="{{ form.get('mrp_' ~ i, '') }}" style="width:90px"></td>
+      <td><input name="gst_{{ i }}" type="number" min="0" max="28" step="0.01" value="{{ form.get('gst_' ~ i, pl.item.gst_rate|qty if pl else '') }}" style="width:70px"></td>
+    </tr>{% endfor %}
+  </table>
+  <p class="tag">Rate = purchase price per unit before GST. MRP = selling price per unit, including GST. Leave unused rows empty.</p>
+  <p><button class="btn" onclick="return confirm('Post this receipt? Stock will go up and it cannot be edited afterwards.')">Post goods receipt</button></p>
+</form>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Appointments</h1>
+<p class="sub">Book, check in and track today's OPD.</p>
+<div class="card">
+  <form class="inline" method="get"><label style="margin:0">Date</label><input type="date" name="date" value="{{ d }}"><button class="btn sec">Show</button></form>
+</div>
+{% if me.role in ('reception','admin') %}
+<div class="card">
+  <h2>Book an appointment</h2>
+  <form method="post" action="{{ url_for('appointment_new') }}" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div><label>Patient</label><select name="patient_id">{% for p in pats %}<option value="{{ p.id }}">{{ p.name }} · {{ p.uhid }}</option>{% endfor %}</select></div>
+    <div><label>Doctor</label><select name="doctor_id">{% for doc in doctors %}<option value="{{ doc.id }}">{{ doc.name }} · {{ doc.dept }}</option>{% endfor %}</select></div>
+    <div><label>Date</label><input type="date" name="date" value="{{ d }}"></div>
+    <div><label>Time</label><input type="time" name="time" value="11:00"></div>
+    <div><label>Reason</label><input name="reason" placeholder="e.g. Fever"></div>
+    <div style="flex:0"><button class="btn">Book</button></div>
+  </form>
+  <p class="tag">New patient? <a href="{{ url_for('patient_new') }}">Register them first</a>.</p>
+</div>
+{% endif %}
+<div class="card">
+  <table>
+    <tr><th>Time</th><th>Token</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Status</th><th></th></tr>
+    {% for a in aps %}
+    <tr><td>{{ a.time }}</td><td>{{ a.token or '' }}</td>
+      <td><a href="{{ url_for('patient_detail', pid=a.patient_id) }}"><b>{{ a.name }}</b></a><div class="tag">{{ a.uhid }} · {{ a.phone }}</div></td>
+      <td>{{ a.doctor }}<div class="tag">{{ a.dept }}</div></td><td>{{ a.reason }}</td>
+      <td><span class="badge b-{{ a.status }}">{{ a.status.replace('_',' ') }}</span></td>
+      <td class="right">{% if a.status == 'booked' and me.role in ('reception','admin') %}
+        <form method="post" action="{{ url_for('checkin', aid=a.id) }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn small">Check in</button></form>
+        <form method="post" action="{{ url_for('cancel_appt', aid=a.id) }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn small sec">Cancel</button></form>
+      {% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">No appointments on this date.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

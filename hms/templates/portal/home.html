@@ -1,0 +1,25 @@
+{% extends "portal/_base.html" %}
+{% block portal %}
+<h1>My records</h1>
+<p class="sub">{% for p in patients %}{{ p.name }} ({{ p.uhid }}){{ ', ' if not loop.last }}{% endfor %}</p>
+<div class="card"><h2>Upcoming appointments</h2>
+  <table>{% for a in appointments %}<tr><td><b>{{ a.date|d }}</b> {{ a.time }}</td><td>{{ a.patient.name }}</td><td>{{ a.doctor.name }}</td>
+    <td>{% if a.mode == 'Video' %}<a class="btn small" href="{{ a.video_url }}" target="_blank" rel="noopener">Join video consultation</a>{% endif %}</td></tr>
+  {% else %}<tr><td class="muted">No upcoming appointments.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Visits, prescriptions and reports</h2>
+  <table><tr><th>Date</th><th>Patient</th><th>Doctor</th><th></th></tr>
+  {% for v in visits %}<tr><td>{{ v.started_at|d }}</td><td>{{ v.patient.name }}</td><td>{{ v.doctor.name }}</td>
+    <td class="right"><a class="btn small sec" href="{{ url_for('portal.prescription', vid=v.id) }}" target="_blank">Prescription</a>
+      <a class="btn small sec" href="{{ url_for('portal.prescription', vid=v.id, lang='hi') }}" target="_blank">हिंदी</a>
+      {% if reports.get(v.id) %}<a class="btn small" href="{{ url_for('portal.report', vid=v.id) }}" target="_blank">Lab report</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">No visits yet.</td></tr>{% endfor %}</table>
+  <p class="tag">Lab reports appear here only after the pathologist has signed them.</p></div>
+<div class="card"><h2>Bills and receipts</h2>
+  <table><tr><th>Bill</th><th>Patient</th><th class="num">Total</th><th class="num">Balance</th><th></th></tr>
+  {% for b in bills %}<tr><td>{{ b.number }}<div class="tag">{{ b.created_at|d }}</div></td><td>{{ b.patient.name }}</td><td class="num">{{ b.total|inr }}</td>
+    <td class="num">{{ b.balance|inr }}</td>
+    <td class="right">{% if paylinks.get(b.id) %}<a class="btn small" href="{{ paylinks[b.id] }}" target="_blank" rel="noopener">Pay now</a>{% endif %}
+      <a class="btn small sec" href="{{ url_for('portal.bill', bid=b.id) }}" target="_blank">Bill</a>
+      {% for pay in b.payments %}<a class="btn small sec" href="{{ url_for('portal.receipt', pid=pay.id) }}" target="_blank">{{ 'Refund' if pay.amount < 0 else 'Receipt' }} {{ loop.index }}</a>{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">No bills.</td></tr>{% endfor %}</table></div>
+{% endblock %}

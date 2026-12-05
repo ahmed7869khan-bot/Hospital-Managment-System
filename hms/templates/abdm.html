@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>ABDM readiness</h1>
+<p class="sub">Ayushman Bharat Digital Mission. <b>{{ done }} of {{ rows|length }}</b> ready. ABHA numbers are stored and checked for format,
+  but are <b>not yet verified with ABDM</b>. Verifying / creating ABHA and sharing records start after the sandbox access below.</p>
+<div class="grid g2">
+  <div class="card"><h2>Checklist</h2>
+    <table>{% for item, ok, detail in rows %}<tr><td style="width:30px">{% if ok %}<span class="badge b-done">✓</span>{% else %}<span class="badge b-cancelled">✗</span>{% endif %}</td>
+      <td>{{ item }}<div class="tag">{{ detail }}</div></td></tr>{% endfor %}</table>
+  </div>
+  <div>
+    <div class="card"><h2>Next steps</h2>
+      <ol>
+        <li>Register the hospital in the <b>Health Facility Registry</b> (facility.abdm.gov.in) and each doctor in the
+          <b>Healthcare Professionals Registry</b> (hpr.abdm.gov.in). Enter the IDs in Settings &gt; ABDM and on each doctor (Users).</li>
+        <li>Apply for <b>sandbox access</b> at sandbox.abdm.gov.in. ABDM gives a client ID and secret and the official API documentation.</li>
+        <li>Put <span class="code">ABDM_CLIENT_ID</span> and <span class="code">ABDM_CLIENT_SECRET</span> in <span class="code">.env</span>.
+          Then the HMS can be connected: verify / create ABHA with OTP (milestone M1), then link visits and share records with
+          the patient's consent (M2, M3), and pass ABDM's sandbox tests before going live.</li>
+        <li>Record sharing (M2) needs a public HTTPS address that ABDM can reach. Decide this with your IT person.</li>
+      </ol>
+    </div>
+    {% if bad %}<div class="card"><h2>ABHA numbers to correct</h2>
+      <p>These were entered before the format check. Open each patient and copy the 14-digit number from their ABHA card (or clear it).</p>
+      <table>{% for p in bad %}<tr><td><a href="{{ url_for('patients.detail', pid=p.id) }}">{{ p.uhid }}</a></td><td>{{ p.name }}</td></tr>{% endfor %}</table>
+    </div>{% endif %}
+  </div>
+</div>
+{% endblock %}

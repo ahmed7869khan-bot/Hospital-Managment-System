@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ u.name }} <span class="tag">{{ u.username }}</span></h1>
+<p class="sub"><a href="{{ url_for('admin.users') }}">← All users</a></p>
+<div class="grid g2">
+  <div class="card"><h2>Details</h2>
+    <form method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="action" value="save">
+      <label>Full name</label><input name="name" value="{{ u.name }}">
+      <div class="row">
+        <div><label>Role</label><select name="role">{% for r in roles %}<option {{ 'selected' if u.role == r }}>{{ r }}</option>{% endfor %}</select></div>
+        {% if custom_roles %}<div><label>Custom role (optional)</label><select name="custom_role_id"><option value="">-</option>
+          {% for cr in custom_roles if cr.base_role == u.role %}<option value="{{ cr.id }}" {{ 'selected' if u.custom_role_id == cr.id }}>{{ cr.name }}</option>{% endfor %}</select></div>{% endif %}
+        <div><label>Department</label><select name="department_id"><option value="">-</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if u.department_id == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="row">
+        <div><label>Employee ID</label><input name="employee_id" value="{{ u.employee_id }}"></div>
+        <div><label>Mobile</label><input name="mobile" value="{{ u.mobile }}"></div>
+      </div>
+      <div class="row">
+        <div><label>Reg. no.</label><input name="registration_no" value="{{ u.registration_no }}"></div>
+        <div><label>HPR ID (ABDM)</label><input name="hpr_id" maxlength="30" value="{{ u.hpr_id or '' }}" placeholder="from hpr.abdm.gov.in"></div>
+        <div><label>Consultation fee</label><input name="consult_fee" type="number" min="0" step="0.01" value="{{ u.consult_fee or 0 }}"></div>
+      </div>
+      {% if u.role in ('lab', 'doctor', 'admin') %}
+      <label class="check" style="margin-top:12px"><input type="checkbox" name="lab_signatory" value="1" {{ 'checked' if u.lab_signatory }}>
+        <span>Can sign off lab / imaging reports (pathologist or radiologist). Their name and registration no. print on the report.</span></label>{% endif %}
+      {% if u.role == 'doctor' %}
+      <h2 style="margin-top:18px">Public website profile</h2>
+      <label class="check"><input type="checkbox" name="show_on_website" value="1" {{ 'checked' if u.show_on_website }}> Show this doctor on the website</label>
+      <div class="row">
+        <div><label>Designation (e.g. Senior Consultant, Consultant, Specialist)</label><input name="designation" maxlength="80" list="designations" value="{{ u.designation or '' }}">
+          <datalist id="designations">{% for x in ['Senior Consultant', 'Consultant', 'Associate Consultant', 'Specialist', 'Senior Resident', 'Resident Medical Officer', 'General Practitioner', 'Visiting Consultant'] %}<option value="{{ x }}">{% endfor %}</datalist></div>
+        <div><label>Qualifications (e.g. MBBS, MD Medicine)</label><input name="qualifications" maxlength="200" value="{{ u.qualifications or '' }}"></div>
+        <div><label>OPD room (shown on the waiting-room TV)</label><input name="opd_room" maxlength="20" value="{{ u.opd_room or '' }}" placeholder="e.g. Room 3"></div>
+        <div><label>Experience (years)</label><input name="experience_years" type="number" min="0" max="70" value="{{ u.experience_years or 0 }}"></div>
+      </div>
+      <label>OPD timings - one per line, e.g. "Mon - Fri | 10am - 2pm" and "Sat | 10am - 1pm"</label><textarea name="opd_timings" maxlength="200" rows="3">{{ u.opd_timings or '' }}</textarea>
+      <label>About the doctor</label><textarea name="bio">{{ u.bio or '' }}</textarea>
+      <label>About the doctor in Urdu</label><textarea name="bio_ur" dir="rtl">{{ u.bio_ur or '' }}</textarea>
+      <div class="row">
+        <div><label>Languages spoken (comma separated)</label><input name="languages" maxlength="200" value="{{ u.languages or '' }}" placeholder="English, Hindi, Urdu"></div>
+        <div><label class="check" style="margin-top:30px"><input type="checkbox" name="is_head" value="1" {{ 'checked' if u.is_head }}> Head of department</label></div>
+      </div>
+      <label>Areas of expertise (one per line)</label><textarea name="expertise">{{ u.expertise or '' }}</textarea>
+      <label>Education and training (one per line, e.g. "MBBS - XYZ Medical College, 2008")</label><textarea name="education">{{ u.education or '' }}</textarea>
+      <label class="check"><input type="checkbox" name="photo_consent" value="1" {{ 'checked' if u.photo_consent }}> The doctor gave written permission to show their photo on the website</label>
+      <label>Photo (PNG, JPEG or WebP, under 2 MB, portrait)</label><input type="file" name="photo" accept="image/png,image/jpeg,image/webp">
+      {% if has_photo %}<p class="row" style="align-items:center"><img src="{{ url_for('site.doctor_photo', uid=u.id) }}" alt="" style="max-height:80px;flex:0;border-radius:6px">
+        <label class="check" style="margin:0"><input type="checkbox" name="remove_photo" value="1"><span>Remove photo</span></label></p>{% endif %}
+      {% else %}<input type="hidden" name="show_on_website" value="{{ '1' if u.show_on_website }}">{% endif %}
+      <p><button class="btn">Save</button></p>
+    </form>
+  </div>
+  <div class="card"><h2>Account</h2>
+    <p>Status: <b>{{ 'Active' if u.active else 'Inactive' }}</b>{% if u.locked_until and u.locked_until > now_dt %} · <b>locked until {{ u.locked_until.strftime('%H:%M') }}</b>{% endif %}</p>
+    <p class="muted">Last login: {{ u.last_login|dt or 'never' }}</p>
+    <form method="post" style="margin-bottom:8px">{{ csrf() }}<input type="hidden" name="action" value="reset"><button class="btn sec">Reset password</button> <span class="tag">shows a one-time temporary password</span></form>
+    <form method="post" style="margin-bottom:8px">{{ csrf() }}<input type="hidden" name="action" value="unlock"><button class="btn sec">Unlock account</button></form>
+    <form method="post" onsubmit="return confirm('{{ 'Deactivate' if u.active else 'Activate' }} this user?')">{{ csrf() }}<input type="hidden" name="action" value="toggle">
+      <button class="btn {{ 'red' if u.active else '' }}">{{ 'Deactivate (staff left)' if u.active else 'Activate' }}</button></form>
+    <p class="tag">Users are never deleted, so the audit log always shows who did what.</p>
+  </div>
+</div>
+{% if u.role == 'doctor' %}
+<div class="grid g2">
+  <div class="card" id="schedule"><h2>OPD schedule (time-slot booking)</h2>
+    <p class="muted">The days and hours this doctor sees OPD patients. The website and reception then offer only the free slots.
+      Leave a day empty if the doctor has no OPD that day. Up to two sessions a day (e.g. morning and evening).</p>
+    <form method="post">{{ csrf() }}<input type="hidden" name="action" value="schedule">
+      <table><tr><th>Day</th><th>Session 1</th><th>Session 2 (optional)</th></tr>
+        {% for day in days %}{% set wd = loop.index0 %}{% set ss = sched.get(wd, []) %}
+        <tr><th>{{ day }}</th>
+          {% for k in (1, 2) %}{% set s = ss[k - 1] if ss|length >= k else None %}
+          <td style="white-space:nowrap"><input type="time" name="s{{ wd }}_{{ k }}" value="{{ s.start if s }}" style="width:auto" step="300"> to
+            <input type="time" name="e{{ wd }}_{{ k }}" value="{{ s.end if s }}" style="width:auto" step="300"></td>{% endfor %}</tr>
+        {% endfor %}
+      </table>
+      <div class="row" style="align-items:end">
+        <div style="max-width:220px"><label>Minutes per patient</label><select name="slot_minutes">{% for m in slot_choices %}<option value="{{ m }}" {{ 'selected' if m == slot_minutes }}>{{ m }} minutes</option>{% endfor %}</select></div>
+        <div><label class="check"><input type="checkbox" name="update_timings" value="1" checked> <span>Also update the "OPD timings" shown on the website</span></label></div>
+      </div>
+      <p><button class="btn">Save schedule</button> {% if not sched %}<span class="tag">No schedule yet: reception types the time, and website patients get a call back.</span>{% endif %}</p>
+    </form>
+    <p class="tag" style="margin:0">The schedule repeats every week. Changing it never moves appointments that are already booked.</p>
+  </div>
+  <div class="card" id="leave"><h2>Leave days</h2>
+    <p class="muted">No slots are offered on these days, and nobody can book the doctor. Patients already booked are listed so reception can call them.</p>
+    <form method="post" class="row" style="align-items:end">{{ csrf() }}<input type="hidden" name="action" value="leave_add">
+      <div><label>From</label><input type="date" name="from_date" min="{{ today.isoformat() }}" required></div>
+      <div><label>To</label><input type="date" name="to_date" min="{{ today.isoformat() }}" required></div>
+      <div><label>Reason (staff only)</label><input name="reason" maxlength="120" placeholder="e.g. conference, personal"></div>
+      <div style="flex:0"><button class="btn">Add leave</button></div>
+    </form>
+    <table><tr><th>From</th><th>To</th><th>Reason</th><th></th></tr>
+      {% for lv in leaves %}<tr><td>{{ lv.from_date|d }}</td><td>{{ lv.to_date|d }}</td><td>{{ lv.reason }}</td>
+        <td class="right"><form method="post" onsubmit="return confirm('Remove this leave?')">{{ csrf() }}<input type="hidden" name="action" value="leave_del"><input type="hidden" name="leave_id" value="{{ lv.id }}"><button class="btn small sec">Remove</button></form></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">No leave coming up.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

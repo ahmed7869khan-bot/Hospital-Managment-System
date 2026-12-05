@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Explain to the patient</h1>
+<p class="sub">{{ p.name }} · {{ p.uhid }} · visit {{ v.started_at|dt }} · {{ {'en': 'English', 'hi': 'हिंदी', 'ur': 'اردو'}[lang] }}.
+  <b>AI draft - read it against the prescription and correct anything wrong before printing.</b></p>
+<div class="card">
+  <form method="post" action="{{ url_for('ai.explain_print', cid=c.id) }}" target="_blank">{{ csrf() }}
+    <textarea name="text" data-nodictate style="min-height:360px;{{ 'direction:rtl;' if lang == 'ur' }}font-size:15px">{{ text }}</textarea>
+    <label><input type="checkbox" name="checked" value="1"> I have checked this against the prescription and lab results</label>
+    <button class="btn">Print for the patient</button>
+    <a class="btn sec" href="{{ url_for('opd.visit', vid=v.id) }}">Back to the visit</a>
+  </form>
+</div>
+{% endblock %}

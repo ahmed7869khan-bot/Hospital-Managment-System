@@ -1,0 +1,18 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ py.name }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(py.name, (t('Insurance'), url_for('site.insurance'))) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-two">
+  <div class="ws-box"><span class="tag" style="color:var(--teal);font-weight:700;text-transform:uppercase">{{ t(py.type) }}</span><h2 style="margin:6px 0 14px">{{ py.name }}</h2>
+    <h3 class="ws-sub">{{ t('How cashless treatment works') }}</h3>
+    <ol class="ws-ol"><li>{{ t('Show your policy card and photo ID at the insurance desk.') }}</li>
+      {% if py.preauth_required %}<li>{{ t('We send the pre-authorisation request; approval usually takes a few hours.') }}</li>{% endif %}
+      <li>{{ t('Treatment is given; you pay only what the policy does not cover.') }}</li>
+      <li>{{ t('At discharge we send the final bill to the insurer.') }}</li></ol>
+    {% if py.documents %}<h3 class="ws-sub">{{ t('Documents needed') }}</h3><ul class="ws-ticks">{% for x in py.documents.replace(';', ',').split(',') if x.strip() %}<li>{{ x.strip() }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <aside class="ws-side"><div class="ws-box dark"><h2>{{ t('Insurance desk') }}</h2><p>{{ t('Call us before a planned admission to check your cover.') }}</p>
+    {% if s.phone %}<a class="ws-btn ghost" href="tel:{{ s.phone }}">{{ s.phone }}</a>{% endif %}</div></aside>
+</div></div></section>
+{% endblock %}

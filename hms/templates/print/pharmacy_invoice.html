@@ -1,0 +1,30 @@
+{% extends "print/base.html" %}
+{% block doc %}
+<div class="doc-title">Tax invoice · pharmacy</div>
+<table class="info"><tr>
+  <td><table class="info">
+    <tr><td class="k">Patient</td><td><b>{{ b.patient.name }}</b> · {{ b.patient.uhid }}</td></tr>
+    <tr><td class="k">Prescribed by</td><td>{{ b.visit.doctor.name if b.visit else (b.admission.doctor.name if b.admission else '') }}</td></tr>
+  </table></td>
+  <td><table class="info">
+    <tr><td class="k">Invoice / bill no.</td><td><b>{{ b.number or '#' ~ b.id }}</b></td></tr>
+    <tr><td class="k">Date</td><td>{{ b.created_at|d }}</td></tr>
+    <tr><td class="k">Place of supply</td><td>Intra-state</td></tr>
+  </table></td>
+</tr></table>
+<table class="grid" style="margin-top:12px">
+  <tr><th>#</th><th>Medicine (batch, expiry)</th><th>HSN</th><th class="num">Qty</th><th class="num">MRP (₹)</th><th class="num">GST</th><th class="num">Taxable (₹)</th><th class="num">GST (₹)</th><th class="num">Amount (₹)</th></tr>
+  {% for x in lines %}<tr><td>{{ loop.index }}</td><td>{{ x.line.description }}</td><td>{{ x.hsn }}</td><td class="num">{{ x.line.qty|qty }}</td>
+    <td class="num">{{ '%.2f'|format(x.line.unit_price|float) }}</td><td class="num">{{ x.rate|qty }}%</td><td class="num">{{ '%.2f'|format(x.taxable|float) }}</td>
+    <td class="num">{{ '%.2f'|format(x.tax|float) }}</td><td class="num">{{ '%.2f'|format(x.line.amount|float) }}</td></tr>{% endfor %}
+  <tr class="tot"><td colspan="8" class="num">Total (MRP, GST included)</td><td class="num">{{ '%.2f'|format(total|float) }}</td></tr>
+</table>
+<div class="words">{{ words }}</div>
+<div class="sec">GST summary</div>
+<table class="grid"><tr><th>GST rate</th><th class="num">Taxable value (₹)</th><th class="num">CGST (₹)</th><th class="num">SGST (₹)</th><th class="num">Total GST (₹)</th></tr>
+{% for rate, s in slabs %}<tr><td>{{ rate|qty }}%</td><td class="num">{{ '%.2f'|format(s.taxable|float) }}</td><td class="num">{{ '%.2f'|format(s.cgst|float) }}</td>
+  <td class="num">{{ '%.2f'|format(s.sgst|float) }}</td><td class="num">{{ '%.2f'|format(s.tax|float) }}</td></tr>{% endfor %}
+</table>
+<p class="muted" style="margin-top:10px">Prices are MRP inclusive of GST. Keep this invoice; medicines once sold are returned only as per pharmacy policy.</p>
+<div class="sign"><div>Pharmacist</div><div>Authorised signatory</div></div>
+{% endblock %}

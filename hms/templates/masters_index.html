@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Master data</h1>
+<p class="sub">The lists the whole hospital runs on. Add or edit one at a time here, or load them all from Excel with <a href="{{ url_for('admin.import_data') }}">Import Excel</a>.</p>
+<div class="kpis">
+  {% for key, m in masters.items() %}
+  <a class="kpi" href="{{ url_for('admin.master_list', key=key) }}" style="text-decoration:none"><div class="l">{{ m[1] }}</div><div class="v">{{ counts[key] }}</div><div class="s">open →</div></a>
+  {% endfor %}
+</div>
+<p><a class="btn sec" href="{{ url_for('icd.import_codes') }}">Import ICD-10 diagnosis codes</a></p>
+<p class="muted">Users and doctor fees are managed under <a href="{{ url_for('admin.users') }}">Users</a>.</p>
+{% endblock %}

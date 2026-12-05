@@ -1,0 +1,14 @@
+{% extends "print/base.html" %}
+{% block doc %}
+<style>.expl { font-size:14px; line-height:1.7; white-space:pre-wrap; margin-top:10px; }
+  .expl.hi { font-family:"Nirmala UI","Mangal","Noto Sans Devanagari","Segoe UI",sans-serif; }
+  .expl.ur { direction:rtl; unicode-bidi:embed; font-family:"Segoe UI","Noto Nastaliq Urdu",sans-serif; font-size:16px; }</style>
+<table class="info"><tr>
+  <td class="k">Patient</td><td><b>{{ p.name }}</b></td><td class="k">UHID</td><td>{{ p.uhid }}</td>
+  <td class="num">Visit: {{ v.started_at|dt }}<br>Doctor: {{ v.doctor.name }}</td>
+</tr></table>
+<div class="sec">{{ {'en': 'About your visit', 'hi': 'आपकी जाँच के बारे में', 'ur': 'آپ کے معائنے کے بارے میں'}[lang] }}</div>
+<div class="expl {{ lang }}">{{ text }}</div>
+<p style="font-size:10.5px;margin-top:14px;color:#555">This sheet explains your doctor's prescription in simple words. It was drafted with the help of AI
+  and checked by {{ checked_by }}. Always follow the prescription; if anything here differs from it, the prescription is correct. Ask the hospital if you have questions.</p>
+{% endblock %}

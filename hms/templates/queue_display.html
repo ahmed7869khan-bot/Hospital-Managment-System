@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ hospital_name }} - OPD tokens</title>
+<style>
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#0b1d33; color:#fff; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:18px 34px; background:#0f2a4a; }
+  header h1 { margin:0; font-size:34px; } header .t { font-size:34px; font-weight:700; color:#7fd1ff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:22px; padding:26px 34px; }
+  .doc { background:#13335a; border-radius:18px; padding:20px 24px; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  .doc h2 { margin:0; font-size:28px; } .doc .d { color:#9fb6d3; font-size:18px; margin-top:2px; }
+  .now { margin:16px 0 10px; background:#1f9d55; border-radius:14px; padding:10px 18px; display:flex; justify-content:space-between; align-items:center; }
+  .now span { font-size:22px; } .now b { font-size:72px; line-height:1; }
+  .now.flash { animation:flash 1s ease 4; } @keyframes flash { 50% { background:#ffcc00; color:#0b1d33; } }
+  .next { font-size:20px; color:#cfe0f5; } .next b { display:inline-block; min-width:54px; text-align:center; background:#244a78; border-radius:8px;
+    padding:4px 8px; margin:4px 6px 0 0; font-size:30px; color:#fff; }
+  .empty { text-align:center; font-size:30px; color:#9fb6d3; margin-top:120px; }
+  footer { position:fixed; bottom:0; left:0; right:0; padding:10px 34px; background:#0f2a4a; color:#9fb6d3; font-size:18px; }
+  #start { position:fixed; inset:0; background:rgba(11,29,51,.94); display:flex; align-items:center; justify-content:center; font-size:30px; cursor:pointer; }
+</style></head>
+<body>
+<header><h1>{{ hospital_name }} · OPD</h1><div class="t" id="clock"></div></header>
+<div class="grid" id="grid"></div>
+<footer>{{ 'Apna token number dekhte rahiye. Number aane par doctor ke kamre mein jaiye.' if lang == 'hi' else 'Please watch for your token number. When it is shown, go to the doctor\'s room.' }}</footer>
+<div id="start">Click once to start the display (turns on the sound)</div>
+<script>
+(function () {
+  var url = "{{ url_for('opd.display_data', key=key) }}", lang = "{{ lang }}", last = {}, first = true, sound = false;
+  document.getElementById('start').onclick = function () { sound = true; this.remove(); };
+  function chime() {
+    try { var c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();
+      o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); o.stop(c.currentTime + .35);
+    } catch (e) {}
+  }
+  function say(token, doctor) {
+    if (!('speechSynthesis' in window)) return;
+    var text = lang === 'hi' ? ('Token number ' + token + ', ' + doctor + ' ke paas jaiye') : ('Token number ' + token + ', please go to ' + doctor);
+    var u = new SpeechSynthesisUtterance(text); u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'; u.rate = .9; speechSynthesis.speak(u);
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function draw(data) {
+    document.getElementById('clock').textContent = data.time;
+    var g = document.getElementById('grid'), html = '';
+    if (!data.rows.length) html = '<div class="empty">' + (lang === 'hi' ? 'Abhi koi token nahin' : 'No tokens right now') + '</div>';
+    data.rows.forEach(function (r, i) {
+      var changed = !first && r.now && last[r.doctor] !== r.now;
+      if (changed && sound) { chime(); setTimeout(function () { say(r.now, r.doctor); }, 400); }
+      last[r.doctor] = r.now;
+      html += '<div class="doc"><h2>' + esc(r.doctor) + '</h2><div class="d">' + esc(r.dept) + (r.room ? ' · ' + esc(r.room) : '') + '</div>' +
+        '<div class="now' + (changed ? ' flash' : '') + '"><span>' + (lang === 'hi' ? 'Abhi' : 'Now') + '</span><b>' + (r.now || '-') + '</b></div>' +
+        '<div class="next">' + (lang === 'hi' ? 'Agle' : 'Next') + ': ' + (r.next.length ? r.next.map(function (t) { return '<b>' + t + '</b>'; }).join('') : '-') +
+        '<div style="margin-top:8px">' + r.waiting + (lang === 'hi' ? ' intezaar mein' : ' waiting') + '</div></div></div>';
+    });
+    g.innerHTML = html; first = false;
+  }
+  function load() { fetch(url, {cache: 'no-store'}).then(function (r) { return r.json(); }).then(draw).catch(function () {}); }
+  load(); setInterval(load, 5000);
+})();
+</script>
+</body></html>

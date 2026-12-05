@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Billing</h1>
+<p class="sub">Consultations, tests, medicines and bed days are added automatically by the department that did them.</p>
+<div class="card"><h2>Open bills</h2>
+  <table>
+    <tr><th>Bill</th><th>Patient</th><th>Type</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Payer</th></tr>
+    {% for b in open_bills %}
+    <tr><td><a href="{{ url_for('billing.bill', bid=b.id) }}"><b>{{ b.number or '#' ~ b.id }}</b></a></td><td>{{ b.patient.name }}<div class="tag">{{ b.patient.uhid }}</div></td>
+      <td>{{ 'IPD' if b.admission_id else 'OPD' }}{% if b.finalised_at %} <span class="badge b-done">final</span>{% endif %}</td><td class="num">{{ b.total|inr }}</td><td class="num">{{ b.paid|inr }}</td><td class="num"><b>{{ b.balance|inr }}</b></td>
+      <td>{{ b.payer.name if b.payer else 'Self' }}{% if b.claim_status %} <span class="badge b-{{ b.claim_status }}">{{ b.claim_status }}</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">No open bills.</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="grid g2">
+  <div class="card"><h2>Payments today</h2>
+    <table><tr><th>Bill</th><th>Mode</th><th>Time</th><th class="num">Amount</th></tr>
+    {% for p in paid_today %}<tr><td><a href="{{ url_for('billing.bill', bid=p.bill_id) }}">#{{ p.bill_id }}</a></td><td>{{ p.mode }}</td><td>{{ p.paid_at.strftime('%H:%M') }}</td><td class="num">{{ p.amount|inr }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No payments yet today.</td></tr>{% endfor %}
+    {% if paid_today %}<tr><td colspan="3" class="right"><b>Total</b></td><td class="num"><b>{{ paid_today|sum(attribute='amount')|inr }}</b></td></tr>{% endif %}</table>
+  </div>
+  <div class="card"><h2>Insurance claims</h2>
+    <table><tr><th>Bill</th><th>Patient</th><th>Insurer / TPA</th><th>Status</th></tr>
+    {% for c in claims %}<tr><td><a href="{{ url_for('billing.bill', bid=c.id) }}">#{{ c.id }}</a></td><td>{{ c.patient.name }}</td><td>{{ c.payer.name }}</td><td><span class="badge b-{{ c.claim_status }}">{{ c.claim_status }}</span></td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No claims.</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endblock %}

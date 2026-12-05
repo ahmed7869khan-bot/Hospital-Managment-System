@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+{% set editable = v.status == 'open' %}
+{% set doctor = me.role in ('doctor','admin') %}
+<div class="card pt">
+  <div><div class="name">{{ p.name }}</div>
+    <div class="muted">{{ p.uhid }} · {{ p.age }} yrs · {{ p.gender }}{% if p.blood_group %} · {{ p.blood_group }}{% endif %} · {{ 'Ward round' if v.admission_id else 'OPD visit' }} with {{ v.doctor.name }} · {{ v.started_at|dt }}</div></div>
+  {% if p.allergies %}<span class="alert">Allergy: {{ p.allergies }}</span>{% endif %}
+  <span class="badge b-{{ v.status }}">{{ v.status }}</span>
+  {% if v.appointment and v.appointment.mode == 'Video' %}<a class="btn" href="{{ v.appointment.video_url }}" target="_blank" rel="noopener">Start video call</a>{% endif %}
+  <a class="btn sec" href="{{ url_for('print.prescription', vid=v.id) }}" target="_blank">Print prescription</a> <a class="btn sec" href="{{ url_for('print.prescription', vid=v.id, lang='hi') }}" target="_blank">हिंदी</a>
+  <a class="btn sec" href="{{ url_for('print.prescription', vid=v.id, lang='ur') }}" target="_blank">اردو</a>
+  {% if labs|selectattr('status','equalto','reported')|list %}<a class="btn sec" href="{{ url_for('print.lab_report', vid=v.id) }}" target="_blank">Print lab report</a>{% endif %}
+  {% if v.admission_id %}<a class="btn sec" href="{{ url_for('ipd.summary', aid=v.admission_id) }}">Discharge summary</a>{% endif %}
+  {% if ai_ready and me.role == 'doctor' %}<form method="post" action="{{ url_for('ai.explain_visit', vid=v.id) }}" class="inline" style="display:inline-flex;gap:4px">{{ csrf() }}
+    <select name="lang" style="width:auto"><option value="en">English</option><option value="hi">हिंदी</option><option value="ur">اردو</option></select>
+    <button class="btn sec" title="AI drafts a simple explanation of this visit for the patient; you check it before printing">Explain to patient (AI)</button></form>{% endif %}
+</div>
+{% if me.role in ('doctor','admin') %}{% include "_suggestions.html" %}
+{% if not protocols and not ai_ready and not consult and v.status == 'open' %}<p class="tag">Save a diagnosis to see matching disease protocols here.</p>{% endif %}{% endif %}
+<div class="grid g2">
+  <div>
+    <div class="card"><h2>Vitals</h2>
+      <form method="post" action="{{ url_for('opd.vitals', vid=v.id) }}">{{ csrf() }}
+        <div class="row">
+          {% for k, l, ph in [('temp','Temp (°F)','98.6'),('bp','BP','120/80'),('pulse','Pulse',''),('spo2','SpO2 %',''),('weight','Weight kg','')] %}
+          <div><label>{{ l }}</label><input name="{{ k }}" value="{{ v[k] }}" placeholder="{{ ph }}" {{ '' if editable else 'disabled' }}></div>{% endfor %}
+        </div>
+        {% if editable %}<p><button class="btn small">Save vitals</button></p>{% endif %}
+      </form>
+    </div>
+    {% if doctor %}
+    <div class="card"><h2>Consultation notes</h2>
+      <form method="post" action="{{ url_for('opd.notes', vid=v.id) }}">{{ csrf() }}
+        <label>Complaints</label><textarea name="complaints" data-ai-tidy="visit:{{ v.id }}" {{ '' if editable else 'disabled' }}>{{ v.complaints }}</textarea>
+        <label>Diagnosis</label><input name="diagnosis" value="{{ v.diagnosis }}" {{ '' if editable else 'disabled' }}>
+        <label>Notes / advice</label><textarea name="notes" data-ai-tidy="visit:{{ v.id }}" {{ '' if editable else 'disabled' }}>{{ v.notes }}</textarea>
+        {% if editable %}<p><button class="btn small">Save notes</button></p>{% endif %}
+      </form>
+    </div>
+    {% endif %}
+    {% if doctor or v.diagnosis %}{% with P = dx_panel(visit=v), can_edit = doctor and editable %}{% include "_dx_panel.html" %}{% endwith %}{% endif %}
+    <div class="card"><h2>History</h2>
+      <table>{% for h in history %}<tr><td>{{ h.started_at|d }}</td><td>{{ h.doctor.name }}</td><td>{{ h.diagnosis or h.complaints }}</td></tr>
+      {% else %}<tr><td class="muted">First visit.</td></tr>{% endfor %}</table>
+      {% if past_labs %}<h2 style="margin-top:14px">Past reports</h2>
+      <table>{% for l in past_labs %}<tr><td>{{ l.test.name }}</td><td>{{ l.result }} {{ l.test.unit }} {% if l.flag %}<span class="alert">{{ l.flag }}</span>{% endif %}</td><td class="muted">{{ l.reported_at|d }}</td></tr>{% endfor %}</table>{% endif %}
+    </div>
+  </div>
+  <div>
+    <div class="card"><h2>Lab and imaging orders</h2>
+      <table>{% for l in labs %}<tr><td>{{ l.test.name }}</td><td class="pre">{{ l.result }} {{ l.test.unit if l.result }} {% if l.flag %}<span class="alert">{{ l.flag }}</span>{% endif %}
+        {% if l.status == 'resulted' %}<div class="tag">preliminary - awaiting pathologist sign-off</div>{% endif %}{% if l.amended_at %}<div class="tag">amended {{ l.amended_at|dt }}</div>{% endif %}</td>
+        <td><span class="badge b-{{ l.status }}">{{ 'signed off' if l.status == 'reported' else l.status }}</span>
+          {% if doctor and l.flag and l.result %}<a class="btn small sec" href="{{ url_for('lab.explain', oid=l.id) }}">AI explain</a>{% endif %}</td></tr>
+      {% else %}<tr><td class="muted">No tests ordered.</td></tr>{% endfor %}</table>
+      {% if editable and doctor %}
+      <form method="post" action="{{ url_for('opd.order_lab', vid=v.id) }}" style="margin-top:12px">{{ csrf() }}
+        <label>Order tests (hold Ctrl to pick several)</label>
+        <select name="test_id" multiple size="6">{% for t in tests %}<option value="{{ t.id }}">{{ t.name }} · {{ t.category }} · {{ t.price|inr }}</option>{% endfor %}</select>
+        <p><button class="btn small">Send orders</button></p>
+      </form>{% endif %}
+    </div>
+    {% if doctor %}<div class="card" id="rx"><h2>Templates <a class="tag" href="{{ url_for('opd.templates') }}" style="font-weight:400">manage</a></h2>
+      {% if editable and rx_templates %}<form method="post" action="{{ url_for('opd.template_apply', vid=v.id) }}" class="row" style="align-items:flex-end">{{ csrf() }}
+        <div><label>Apply a template (diagnosis, advice, medicines and tests)</label><select name="template_id">
+          {% for t in rx_templates %}<option value="{{ t.id }}">{{ t.name }}{% if t.owner_id != me.id %} · {{ t.owner.name }}{% endif %}</option>{% endfor %}</select></div>
+        <div style="flex:0"><button class="btn small">Apply</button></div></form>
+      {% elif editable %}<p class="muted">No templates yet. Prescribe as usual, then save this visit as a template below.</p>{% endif %}
+      <form method="post" action="{{ url_for('opd.template_save', vid=v.id) }}" class="row" style="align-items:flex-end;margin-top:8px">{{ csrf() }}
+        <div><label>Save this visit as a template</label><input name="name" placeholder="e.g. Viral fever - adult" maxlength="120"></div>
+        <div style="flex:0"><label class="check" style="margin:0 0 8px"><input type="checkbox" name="shared" value="1"> <span>share</span></label></div>
+        <div style="flex:0"><button class="btn small sec">Save</button></div></form>
+      <p class="tag">Safety checks (allergy, interactions, duplicates) run on every medicine a template adds.</p>
+    </div>{% endif %}
+    <div class="card"><h2>Prescription</h2>
+      <table>{% for r in rx %}<tr><td>{{ r.item.label }}</td><td>{{ r.dose }} · {{ r.frequency }} · {{ r.days }}d · qty {{ r.qty }}</td>
+        <td><span class="badge b-{{ r.status }}">{{ r.status }}</span>{% if r.status == 'pending' and doctor %}
+          <form method="post" action="{{ url_for('pharmacy.cancel', rid=r.id) }}" style="display:inline">{{ csrf() }}<button class="btn small sec">Cancel</button></form>{% endif %}</td></tr>
+      {% else %}<tr><td class="muted">No medicines yet.</td></tr>{% endfor %}</table>
+      {% if editable and doctor %}
+      <form method="post" action="{{ url_for('opd.prescribe', vid=v.id) }}" style="margin-top:12px">{{ csrf() }}
+        <label>Medicine</label><select name="item_id">{% for i in items %}<option value="{{ i.id }}">{{ i.label }}{% if i.brand %} ({{ i.brand }}){% endif %} · stock {{ i.stock }}</option>{% endfor %}</select>
+        <div class="row">
+          <div><label>Dose</label><input name="dose" value="1"></div>
+          <div><label>Frequency</label><select name="frequency">{% for fq in ['Once a day','Twice a day','Three times a day','Four times a day','At night','When needed','Stat (once now)'] %}<option {{ 'selected' if fq == 'Twice a day' }}>{{ fq }}</option>{% endfor %}</select></div>
+          <div><label>Days</label><input name="days" type="number" value="5" min="0"></div>
+          <div><label>Quantity</label><input name="qty" type="number" value="10" min="1" required></div>
+        </div>
+        <p><button class="btn small">Send to pharmacy</button></p>
+      </form>{% endif %}
+    </div>
+    {% if editable and doctor %}
+    <div class="card"><form method="post" action="{{ url_for('opd.close', vid=v.id) }}">{{ csrf() }}
+      <button class="btn">Finish visit</button> <span class="muted">Pending tests and medicines still go ahead.</span></form></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

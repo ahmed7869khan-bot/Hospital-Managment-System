@@ -1,0 +1,26 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% set title = pick(k.name, k.name_ur) %}
+{% block title %}{{ title }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(title, (t('Health packages'), url_for('site.packages')), photo=stock('checkup')) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-two">
+  <div class="ws-box">
+    <span class="tag" style="color:var(--teal);font-weight:700;text-transform:uppercase;letter-spacing:1px">{{ t(k.category or 'General') }}</span>
+    <h2 style="font-size:26px;margin:6px 0">{{ title }}</h2>
+    {% if k.for_whom %}<p class="muted">{{ t('Suitable for') }}: {{ k.for_whom }}</p>{% endif %}
+    {% for para in lines(pick(k.description, k.description_ur)) %}<p>{{ para }}</p>{% endfor %}
+    <h3 class="ws-sub">{{ t('Includes') }} ({{ lines(pick(k.includes, k.includes_ur))|length }})</h3>
+    <ul class="ws-ticks two">{% for x in lines(pick(k.includes, k.includes_ur)) %}<li>{{ x }}</li>{% endfor %}</ul>
+    <h3 class="ws-sub">{{ t('Before your check-up') }}</h3>
+    <ul class="ws-ticks"><li>{{ t('Come fasting for 10 to 12 hours if blood sugar or cholesterol tests are included (water is allowed).') }}</li>
+      <li>{{ t('Bring your old reports and the list of medicines you take.') }}</li><li>{{ t('Results are usually ready the same or next day.') }}</li></ul>
+  </div>
+  <aside class="ws-side">
+    <div class="ws-box dark"><h2>{{ k.price|inr }}</h2><p>{{ t('Prices shown are a guide and may change; the bill at the hospital is final.') }}</p>
+      <a class="ws-btn ghost" href="{{ url_for('site.book', package=k.id) }}">{{ t('Book now') }}</a></div>
+    {% if others %}<div class="ws-box"><h2>{{ t('Similar packages') }}</h2>
+      {% for x in others %}<div style="padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px"><a href="{{ url_for('site.package', pid=x.id) }}">{{ pick(x.name, x.name_ur) }}</a><b>{{ x.price|inr }}</b></div>{% endfor %}</div>{% endif %}
+  </aside>
+</div></div></section>
+{% endblock %}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ hospital_name }} · HMS{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="theme-{{ theme }}">
+{% if me %}
+<div class="layout">
+  <nav class="side">
+    <div class="brand"><div class="mark"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M7 1h6v6h6v6h-6v6H7v-6H1V7h6z" fill="#fff"/></svg></div>
+      <div>{{ hospital_name }}<span>Hospital Management System</span></div></div>
+    {% for ep, label in nav %}
+      <a href="{{ url_for(ep) }}" class="{{ 'on' if request.endpoint == ep else '' }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="main">
+    <div class="top">
+      <div class="who">{{ me.name }} · <b>{{ me.role|capitalize }}</b>
+        {% if voice %}<button type="button" id="voice-cmd" class="btn small sec" title="Say a page or a patient, e.g. 'today's appointments' or 'Ramesh lab report'" hidden>🎤 Voice command</button>
+        <span id="voice-say" class="muted" style="margin-left:8px"></span>{% endif %}</div>
+      <div><a class="btn sec small" href="{{ url_for('auth.change_password') }}">Change password</a>
+        <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="btn sec small">Log out</button></form></div>
+    </div>
+    <div class="content">
+      {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% else %}
+  {% block public_page %}<div class="login">{% block public %}{% endblock %}</div>{% endblock %}
+{% endif %}
+{% if me and ai_tidy %}<script src="{{ url_for('static', filename='ai_tidy.js') }}" defer></script>{% endif %}
+{% if me and voice %}<span id="voice-config" data-lang="{{ voice_lang }}" data-dictate="{{ '1' if me.role in ('doctor', 'nurse', 'admin') else '' }}" hidden></span>
+<script src="{{ url_for('static', filename='voice.js') }}" defer></script>{% endif %}
+</body>
+</html>

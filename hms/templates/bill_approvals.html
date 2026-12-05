@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Bill approvals</h1>
+<p class="sub">Cancellations, discounts, refunds and bill cancellations requested by the billing desk. You cannot approve your own request.</p>
+<div class="card"><h2>Waiting ({{ pending|length }})</h2>
+  <table><tr><th>Bill / patient</th><th>Request</th><th class="num">Amount</th><th>Reason</th><th>Asked by</th><th>Decision</th></tr>
+  {% for a in pending %}<tr><td><a href="{{ url_for('billing.bill', bid=a.bill_id) }}"><b>{{ a.bill.number }}</b></a><div class="tag">{{ a.bill.patient.name }} · total {{ a.bill.total|inr }}{% if a.bill.finalised_at %} · final{% endif %}</div></td>
+    <td>{{ kinds[a.kind] }}{% if a.item %}<div class="tag">{{ a.item.description }}</div>{% endif %}{% if a.kind == 'refund' %}<div class="tag">{{ a.mode }} {{ a.reference }}</div>{% endif %}</td>
+    <td class="num"><b>{{ a.amount|inr }}</b></td><td>{{ a.reason }}</td><td>{{ a.requester.name }}<div class="tag">{{ a.requested_at|dt }}</div></td>
+    <td>{% if a.requested_by == me.id %}<span class="tag">your own request - another manager decides</span>{% else %}
+      <form method="post" action="{{ url_for('billing.decide', aid=a.id) }}" class="inline">{{ csrf() }}
+        <input name="note" placeholder="Note (needed to reject)" style="width:160px">
+        <button class="btn small" name="decision" value="approve">Approve</button>
+        <button class="btn small sec" name="decision" value="reject">Reject</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Nothing waiting.</td></tr>{% endfor %}</table>
+</div>
+<div class="card"><h2>Decided recently</h2>
+  <table><tr><th>Bill</th><th>Request</th><th class="num">Amount</th><th>Reason</th><th>Decision</th></tr>
+  {% for a in done %}<tr><td><a href="{{ url_for('billing.bill', bid=a.bill_id) }}">{{ a.bill.number }}</a></td><td>{{ kinds[a.kind] }}</td><td class="num">{{ a.amount|inr }}</td><td>{{ a.reason }}</td>
+    <td><span class="badge b-{{ 'done' if a.status == 'approved' else 'cancelled' }}">{{ a.status }}</span> {{ a.decider.name if a.decider }}<div class="tag">{{ a.decided_at|dt }}{% if a.decision_note %} · {{ a.decision_note }}{% endif %}{% if a.credit_note_no %} · {{ a.credit_note_no }}{% endif %}</div></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Nothing yet.</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

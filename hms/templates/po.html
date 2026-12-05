@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+{% set edit = p.status == 'draft' and me.role in ('pharmacy','admin') %}
+<div class="card pt">
+  <div><div class="name">{{ p.number }} · {{ p.supplier.name }}</div>
+    <div class="muted">Created {{ p.created_at|dt }} by {{ p.author.name if p.author }}{% if p.sent_at %} · sent {{ p.sent_at|dt }}{% endif %}{% if p.expected_date %} · expected {{ p.expected_date|d }}{% endif %}</div></div>
+  <span class="badge {{ {'draft':'b-pending','sent':'b-booked','partly received':'b-checked_in','received':'b-done','cancelled':'b-cancelled'}[p.status] }}">{{ p.status }}</span>
+  <a class="btn sec" href="{{ url_for('print.purchase_order', poid=p.id) }}" target="_blank">Print</a>
+  {% if p.status in ('sent','partly received') and me.role in ('pharmacy','admin') %}<a class="btn" href="{{ url_for('pharmacy.grn_new', po_id=p.id) }}">Receive goods</a>{% endif %}
+</div>
+{% include "_pharmacy_tabs.html" %}
+<div class="card">
+  <table><tr><th>Item</th><th class="num">Ordered</th><th class="num">Received</th><th class="num">Rate</th><th class="num">GST</th><th class="num">Amount</th><th></th></tr>
+  {% for l in p.lines %}<tr><td><b>{{ l.item.label }}</b> <span class="tag">{{ l.item.code }}</span></td><td class="num">{{ l.qty }}</td><td class="num">{{ l.received_qty }}</td>
+    <td class="num">{{ l.rate|inr }}</td><td class="num">{{ l.item.gst_rate|qty }}%</td><td class="num">{{ l.amount|inr }}</td>
+    <td class="right">{% if edit %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="remove"><input type="hidden" name="line_id" value="{{ l.id }}"><button class="btn small sec">Remove</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">No items yet.</td></tr>{% endfor %}
+  <tr><td colspan="5" class="right"><b>Total (incl. GST)</b></td><td class="num big">{{ p.total|inr }}</td><td></td></tr></table>
+  {% if edit %}
+  <form method="post" class="row" style="margin-top:12px">{{ csrf() }}<input type="hidden" name="action" value="add">
+    <div><label>Add item</label><select name="item_id">{% for i in items %}<option value="{{ i.id }}">{{ i.label }} · stock {{ i.stock }}</option>{% endfor %}</select></div>
+    <div style="max-width:110px"><label>Qty</label><input name="qty" type="number" min="1" required></div>
+    <div style="max-width:140px"><label>Rate (before GST)</label><input name="rate" type="number" min="0" step="0.01" value="0"></div>
+    <div style="flex:0 0 auto"><button class="btn sec">Add</button></div>
+  </form>
+  <form method="post" class="row" style="margin-top:12px">{{ csrf() }}<input type="hidden" name="action" value="send">
+    <div style="max-width:220px"><label>Expected delivery</label><input type="date" name="expected_date"></div>
+    <div style="flex:0 0 auto"><button class="btn">Mark as sent</button></div>
+  </form>{% endif %}
+  {% if p.status in ('draft','sent') and me.role in ('pharmacy','admin') %}
+  <form method="post" style="margin-top:10px" onsubmit="return confirm('Cancel this order?')">{{ csrf() }}<input type="hidden" name="action" value="cancel"><button class="btn small sec">Cancel order</button></form>{% endif %}
+</div>
+{% endblock %}

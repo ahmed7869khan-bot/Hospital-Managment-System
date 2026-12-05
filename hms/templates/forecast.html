@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Stock forecast</h1>
+<p class="sub">Worked out from how much was dispensed in the last {{ days }} days (simple average; not AI).
+  Check against what you know: seasons (dengue, monsoon), new doctors, or a medicine stopped.</p>
+<div class="card"><form class="inline" method="get">
+  <label>Use in the last</label><select name="days">{% for d in (30, 60, 90, 180) %}<option value="{{ d }}" {{ 'selected' if d == days }}>{{ d }} days</option>{% endfor %}</select>
+  <label>Supplier delivery (days)</label><input name="lead" type="number" min="1" max="60" value="{{ lead }}" style="width:70px">
+  <label>Order to cover (days)</label><input name="cover" type="number" min="7" max="180" value="{{ cover }}" style="width:70px">
+  <button class="btn">Update</button></form></div>
+<div class="grid g2">
+  <div class="card"><h2>Days of stock left</h2>
+    {% if rows %}<table><tr><th>Medicine</th><th class="num">In stock</th><th class="num">Use / day</th><th class="num">Days left</th><th class="num">Suggested order</th></tr>
+    {% for r in rows %}<tr>
+      <td><a href="{{ url_for('pharmacy.item', iid=r.item.id) }}">{{ r.item.generic }} {{ r.item.strength }}</a>
+        {% if r.urgent %}<span class="badge b-cancelled">order now</span>{% elif r.soon %}<span class="badge b-pending">order soon</span>{% endif %}</td>
+      <td class="num">{{ r.usable }}</td><td class="num">{{ '%.1f'|format(r.per_day) }}</td>
+      <td class="num">{{ r.left|round|int if r.left is not none else '-' }}</td><td class="num">{{ r.need or '-' }}</td></tr>{% endfor %}</table>
+    {% else %}<p>No dispensing in this period yet, so there is nothing to forecast.</p>{% endif %}
+  </div>
+  <div class="card"><h2>Likely to expire before use</h2>
+    <p class="muted">Batches that will still have stock on their expiry date at the current rate of use (earliest expiry used first).
+      Consider returning to the supplier or using them first.</p>
+    {% if waste %}<p><b>Value at risk: ₹{{ '{:,.0f}'.format(waste_value) }}</b> (at purchase rate)</p>
+    <table><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="num">Left over</th></tr>
+    {% for w in waste %}<tr><td>{{ w.item.generic }} {{ w.item.strength }}</td><td>{{ w.batch.batch_no }}</td><td>{{ w.batch.expiry }}</td><td class="num">{{ w.left_over }}</td></tr>{% endfor %}</table>
+    {% else %}<p>None.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

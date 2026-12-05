@@ -1,0 +1,11 @@
+.env
+instance/
+backups/
+__pycache__/
+*.pyc
+*.db
+platform/
+deploy/caddy/caddy.exe
+
+# BMad workflow output (plans, reviews, party notes)
+_bmad-output/

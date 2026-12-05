@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Beds and wards</h1>
+<p class="sub">Live bed board. Admit, discharge, and mark cleaned beds ready.</p>
+{% if me.role in ('reception','doctor','admin') %}
+<div class="card"><h2>Admit a patient</h2>
+  <form method="get" class="inline" style="margin-bottom:10px"><input name="q" value="{{ q }}" placeholder="Find patient by name or UHID" style="width:320px"><button class="btn sec">Find</button></form>
+  {% if q %}
+  <form method="post" action="{{ url_for('ipd.admit') }}" class="row">{{ csrf() }}
+    <div><label>Patient</label><select name="patient_id">{% for p in pats %}<option value="{{ p.id }}">{{ p.name }} · {{ p.uhid }} · {{ p.phone }}</option>{% else %}<option value="">No match (or already admitted)</option>{% endfor %}</select></div>
+    <div><label>Free bed</label><select name="bed_id">{% for b in free %}<option value="{{ b.id }}">{{ b.bed_no }} · {{ b.bed_class }} · {{ b.daily_rate|inr }}/day</option>{% else %}<option value="">No free beds</option>{% endfor %}</select></div>
+    <div><label>Doctor</label><select name="doctor_id">{% for d in doctors %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+    <div><label>Reason</label><input name="reason"></div>
+    <div style="flex:0"><button class="btn">Admit</button></div>
+  </form>{% endif %}
+</div>
+{% endif %}
+{% for ward, bs in wards.items() %}
+<div class="card"><h2>{{ ward }} <span class="tag">{{ bs|selectattr('status','equalto','occupied')|list|length }} of {{ bs|length }} occupied</span></h2>
+  <div class="beds">
+    {% for b in bs %}{% set a = current.get(b.id) %}
+    <div class="bed {{ b.status }}">
+      <div class="no">{{ b.bed_no }} <span class="badge b-{{ b.status }}">{{ b.status }}</span></div>
+      {% if a %}
+        <div><a href="{{ url_for('patients.detail', pid=a.patient_id) }}"><b>{{ a.patient.name }}</b></a></div><div class="tag">{{ a.patient.uhid }} · {{ a.doctor.name }}</div><div class="tag">since {{ a.admitted_at|dt }}</div>
+        <div class="tag">{% if me.role in ('doctor','nurse','admin') %}<a href="{{ url_for('ward.chart', aid=a.id) }}"><b>Open chart</b></a> · {% endif %}<a href="{{ url_for('ipd.summary', aid=a.id) }}">Discharge summary</a></div>
+        {% if me.role in ('doctor','reception','admin') %}
+        <form method="post" action="{{ url_for('ipd.discharge', aid=a.id) }}" style="margin-top:6px" onsubmit="return confirm('Discharge this patient and prepare the final bill?')">{{ csrf() }}<button class="btn small sec">Discharge</button></form>{% endif %}
+      {% elif b.status == 'cleaning' %}
+        {% if me.role in ('nurse','reception','admin') %}<form method="post" action="{{ url_for('ipd.bed_ready', bid=b.id) }}" style="margin-top:6px">{{ csrf() }}<button class="btn small sec">Mark ready</button></form>{% endif %}
+      {% else %}<div class="tag">{{ b.bed_class }} · {{ b.daily_rate|inr }}/day</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% else %}<div class="card muted">No beds yet. The admin adds them under Master data or Import Excel.</div>{% endfor %}
+{% endblock %}

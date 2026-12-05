@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+{% set guides = [
+  ('reception', 'Reception / front desk', [
+    ('Register a patient', ['Patients > New patient. Search first (mobile / name / UHID) - never create a duplicate.',
+      'Tick consent only after the patient (or guardian) agrees; allergies must be asked every time.',
+      'The UHID prints on the token slip and all documents.']),
+    ('Book and check in', ['Appointments > choose doctor, date and time. A doctor cannot be double-booked.',
+      'When the patient arrives: Check in. The consultation fee goes on the bill and the patient joins the doctor\'s queue.',
+      'Print the token slip (80 mm printer).']),
+    ('Website requests', ['Online requests: call the person, then Book (creates the patient and appointment) or Reject with a reason.',
+      'Also check messages, doctor referrals and job applications there.']),
+    ('Admissions', ['Beds & wards > choose a free bed > Admit. The admission bill is opened automatically.'])]),
+  ('doctor', 'Doctor', [
+    ('OPD consultation', ['OPD queue > open the patient. Write complaints, diagnosis and notes; add ICD-10 codes (search, or "AI: suggest codes").',
+      'Order tests and medicines. Read every safety warning (allergy, duplicate, interaction) before going on.',
+      'Close the visit when done. Print the prescription.']),
+    ('AI assistant', ['"Ask AI for suggestions" gives possible diagnoses, tests and medicines - only suggestions; you decide and tick what to order.',
+      '"AI explain" on an abnormal lab result; "AI: draft the summary" on the discharge summary; AI draft of the operation note.',
+      'Nothing the AI writes is saved until you check it and press Save. Only de-identified data is sent.']),
+    ('Inpatients', ['Ward (IPD) > patient chart: round notes, medicine orders (dose, route, frequency, days), vitals and NEWS2.',
+      'Alerts: acknowledge critical lab results and deteriorating patients (NEWS2 5 or more).',
+      'Discharge: write and save the discharge summary (codes included), then the nurse / reception discharges.']),
+    ('Operation theatre', ['Book from the patient\'s chart. Consent must be on file.',
+      'Do not start until Sign in and Time out are complete; write the operation note the same day.'])]),
+  ('nurse', 'Nurse', [
+    ('Vitals and NEWS2', ['Record all seven parts (RR, SpO2, oxygen, BP, pulse, consciousness, temperature) so NEWS2 is calculated.',
+      'NEWS2 5 or more, or any single 3: inform the doctor at once (it also appears on Alerts).']),
+    ('Medicines (MAR)', ['Give doses from the medication chart; record Given / Held / Refused with a reason.',
+      'Check allergy and the right patient, medicine, dose, route and time before every dose.']),
+    ('Notes and handover', ['Write a nursing note each shift. "AI: draft shift handover" writes an SBAR from the chart - check and correct it before saving.']),
+    ('OT', ['WHO checklist: tick each item only after you have checked it. If something is not right, stop and tell the surgeon.'])]),
+  ('lab', 'Lab / radiology', [
+    ('Samples', ['To collect > Sample collected. Write the sample number on the tube.',
+      'Haemolysed, clotted or wrong tube: Reject with the reason; the order goes back to collect again.']),
+    ('Results', ['Enter results; High / Low is flagged automatically from the normal range. Choose Critical yourself when it applies.',
+      'CRITICAL value: phone the doctor immediately - the alert also appears in the ward.',
+      'Reports print only after sign-off by the pathologist / radiologist. After sign-off, only a signatory can amend, with a reason.'])]),
+  ('pharmacy', 'Pharmacy', [
+    ('Dispensing', ['Pharmacy queue > dispense. The earliest-expiring batch is used; expired stock is blocked.',
+      'Read the safety warnings on each prescription. The charge goes to the patient\'s bill automatically.']),
+    ('Stock', ['Purchase orders > goods receipt (enter batch, expiry, MRP, free quantity). Never enter the same supplier invoice twice.',
+      'Stock adjustments (damaged / expired) need a reason. Check the reorder list daily.'])]),
+  ('billing', 'Billing', [
+    ('Bills', ['Charges arrive automatically from each department. "Check for missed charges" before finalising.',
+      'Finalise the bill when the patient is done (inpatients after discharge). Take payments and print receipts.',
+      'Cancel a line, discount, refund or cancel a bill = a request with a reason; a manager approves it.']),
+    ('Insurance', ['Open insurance desk: insurer and policy; apply rate card / package; pre-authorisation (AI can draft the justification - a doctor checks it).',
+      'Upload documents, run the checks (and AI pre-check), fix what is marked "must fix", then submit. Record the decision and settlement.'])]),
+  ('management', 'Management', [
+    ('Every day', ['Dashboard: patients, beds, billing and collections. Bill approvals: decide pending requests (you cannot approve your own).',
+      'Audit log: who did what. Insurance claims: what is waiting and for how long.']),
+    ('Every month', ['Ask the admin for the restore drill result (Go-live checklist) and review user accounts of staff who left.'])]),
+  ('admin', 'System administrator', [
+    ('Users and access', ['Users: one account per person - never share. Deactivate staff who leave (accounts are never deleted).',
+      'Permissions: change what a role may do; every change is recorded.']),
+    ('Data', ['Master data / Import Excel for departments, tests, services, medicines, beds, insurers. ICD-10: import your licensed list.']),
+    ('Safety', ['Backups daily (scheduled task) to a second disk; Go-live checklist > Run restore drill every month.',
+      'HTTPS on (docs/GO_LIVE.md). Settings > AI: only with the API key and the approval of the medical director.']),
+    ('If the server stops', ['Use paper forms; restart with start.bat; if the database is damaged, restore the newest backup (docs/GO_LIVE.md, section 4).'])]),
+] %}
+<h1>Help</h1>
+<p class="sub">Short guide for each role. Yours is first. Print it (Ctrl + P) for training.</p>
+{% for key, title, sections in (guides|selectattr('0', 'equalto', role)|list) + (guides|rejectattr('0', 'equalto', role)|list) %}
+<div class="card" id="{{ key }}" {% if key != role %}style="opacity:.92"{% endif %}><h2>{{ title }}{% if key == role %} <span class="badge b-done">your role</span>{% endif %}</h2>
+  <div class="grid g2">{% for head, points in sections %}<div><b>{{ head }}</b><ul style="margin:6px 0 0;padding-left:18px">{% for x in points %}<li style="margin-bottom:4px">{{ x }}</li>{% endfor %}</ul></div>{% endfor %}</div>
+</div>{% endfor %}
+<div class="card"><h2>For everyone</h2><ul>
+  <li>Log out (top right) when you leave the computer. The system logs you out after 30 minutes without use.</li>
+  <li>Never share your password. 5 wrong passwords lock the account for 15 minutes - ask the admin to unlock it.</li>
+  <li>Patient information is confidential. Everything you open and change is recorded in the audit log.</li>
+  <li>The AI only suggests. A doctor or nurse always checks and decides.</li>
+</ul></div>
+{% endblock %}

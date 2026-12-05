@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Audit log</h1>
+<p class="sub">Who did what, and when. The latest 200 actions.</p>
+<div class="card"><table>
+  <tr><th>When</th><th>Who</th><th>Role</th><th>Action</th><th>Record</th></tr>
+  {% for l in log %}<tr><td>{{ l.at }}</td><td>{{ l.name or 'system' }}</td><td>{{ l.role or '' }}</td><td>{{ l.action }}</td><td>{{ l.entity }} #{{ l.entity_id }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Nothing logged yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

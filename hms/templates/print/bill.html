@@ -1,0 +1,45 @@
+{% extends "print/base.html" %}
+{% block doc %}
+<div class="doc-title">{% if b.status == 'cancelled' %}CANCELLED BILL{% elif final %}Final bill{% elif b.admission and b.admission.status == 'admitted' %}Interim bill (patient still admitted){% else %}Provisional bill{% endif %}{% if b.status == 'paid' %} · Paid{% endif %}</div>
+<table class="info"><tr>
+  <td><table class="info">
+    <tr><td class="k">Patient</td><td><b>{{ b.patient.name }}</b></td></tr>
+    <tr><td class="k">UHID</td><td>{{ b.patient.uhid }}</td></tr>
+    <tr><td class="k">Age / sex</td><td>{{ b.patient.age }} / {{ b.patient.gender }}</td></tr>
+    <tr><td class="k">Mobile</td><td>{{ b.patient.phone }}</td></tr>
+  </table></td>
+  <td><table class="info">
+    <tr><td class="k">Bill no.</td><td><b>{{ b.number or '#' ~ b.id }}</b></td></tr>
+    <tr><td class="k">Date</td><td>{{ b.created_at|dt }}</td></tr>
+    {% if b.admission %}<tr><td class="k">Admission</td><td>{{ b.admission.admitted_at|dt }} – {{ b.admission.discharged_at|dt or 'present' }}</td></tr>
+    <tr><td class="k">Bed / doctor</td><td>{{ b.admission.bed.bed_no }} · {{ b.admission.doctor.name }}</td></tr>
+    {% elif b.visit %}<tr><td class="k">Doctor</td><td>{{ b.visit.doctor.name }}</td></tr>{% endif %}
+    {% if b.payer %}<tr><td class="k">Payer</td><td>{{ b.payer.name }}{% if b.claim_ref %} · {{ b.claim_ref }}{% endif %}</td></tr>
+      {% set coded = coded_for_admission(b.admission) if b.admission else coded_for_visit(b.visit) if b.visit else [] %}
+      {% if coded %}<tr><td class="k">Diagnosis (ICD-10)</td><td>{% for d in coded %}{{ d.code }} {{ d.title }}{{ '; ' if not loop.last }}{% endfor %}</td></tr>{% endif %}{% endif %}
+  </table></td>
+</tr></table>
+<table class="grid" style="margin-top:10px">
+  <tr><th style="width:5%">#</th><th>Description</th><th class="num" style="width:9%">Qty</th><th class="num" style="width:14%">Rate (₹)</th><th class="num" style="width:16%">Amount (₹)</th></tr>
+  {% set n = namespace(i=0) %}
+  {% for source, items in groups.items() %}
+    <tr><td colspan="5" style="background:#f7f9fb"><b>{{ source }}</b></td></tr>
+    {% for i in items %}{% set n.i = n.i + 1 %}
+    <tr><td>{{ n.i }}</td><td>{{ i.description }}<div class="muted" style="font-size:10.5px">{{ i.created_at|dt }}{% if i.credit_note_no %} · credit note {{ i.credit_note_no }}{% endif %}</div></td>
+      <td class="num">{{ i.qty|qty }}</td><td class="num">{{ '%.2f'|format(i.unit_price|float) }}</td><td class="num">{{ '%.2f'|format(i.amount|float) }}</td></tr>
+    {% endfor %}
+    <tr><td></td><td colspan="3" class="num muted">{{ source }} subtotal</td><td class="num">{{ '%.2f'|format(items|sum(attribute='amount')|float) }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">No charges.</td></tr>{% endfor %}
+  <tr class="tot"><td></td><td colspan="3" class="num">Total</td><td class="num">{{ '%.2f'|format(b.total|float) }}</td></tr>
+  <tr><td></td><td colspan="3" class="num">Paid</td><td class="num">{{ '%.2f'|format(b.paid|float) }}</td></tr>
+  <tr class="tot"><td></td><td colspan="3" class="num">Balance due</td><td class="num">{{ '%.2f'|format(b.balance|float) }}</td></tr>
+</table>
+<div class="words">Amount: {{ words }}</div>
+{% if b.payments %}
+<div class="sec">Payments</div>
+<table class="grid"><tr><th>Receipt no.</th><th>Date</th><th>Mode</th><th>Reference</th><th class="num">Amount (₹)</th></tr>
+{% for p in b.payments %}<tr><td>{{ p.number or '#' ~ p.id }}</td><td>{{ p.paid_at|dt }}</td><td>{{ p.mode }}</td><td>{{ p.reference }}</td><td class="num">{{ '%.2f'|format(p.amount|float) }}</td></tr>{% endfor %}
+</table>{% endif %}
+<p class="muted" style="margin-top:10px">Medicine prices are inclusive of GST where applicable.</p>
+<div class="sign"><div>Patient / attendant</div><div>Authorised signatory</div></div>
+{% endblock %}

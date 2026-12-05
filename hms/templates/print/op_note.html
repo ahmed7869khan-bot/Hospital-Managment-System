@@ -1,0 +1,36 @@
+{% extends "print/base.html" %}
+{% block doc %}
+<div class="doc-title">Operation note</div>
+<table class="info"><tr>
+  <td><table class="info">
+    <tr><td class="k">Patient</td><td><b>{{ s.patient.name }}</b></td></tr>
+    <tr><td class="k">UHID</td><td>{{ s.patient.uhid }}</td></tr>
+    <tr><td class="k">Age / sex</td><td>{{ s.patient.age }} / {{ s.patient.gender }}</td></tr>
+    <tr><td class="k">Ward / bed</td><td>{{ s.admission.bed.ward }} {{ s.admission.bed.bed_no }}</td></tr>
+  </table></td>
+  <td><table class="info">
+    <tr><td class="k">Date</td><td>{{ (s.started_at or s.scheduled_at)|dt }}{% if s.ended_at %} – {{ s.ended_at.strftime('%H:%M') }}{% endif %}</td></tr>
+    <tr><td class="k">Theatre</td><td>{{ s.theatre.name }} · {{ s.priority }}</td></tr>
+    <tr><td class="k">Surgeon</td><td>{{ s.surgeon.name }}{% if s.assistant %} · assisted by {{ s.assistant }}{% endif %}</td></tr>
+    <tr><td class="k">Anaesthesia</td><td>{{ s.anaesthesia }}{% if s.anaesthetist %} · {{ s.anaesthetist.name }}{% endif %}</td></tr>
+  </table></td>
+</tr></table>
+<div class="sec">Procedure</div><div><b>{{ s.procedure }}</b>{% if s.side and s.side != 'Not applicable' %} ({{ s.side }}){% endif %}</div>
+<table class="info" style="margin-top:6px">
+  <tr><td class="k">Pre-operative diagnosis</td><td>{{ s.pre_op_diagnosis or '-' }}</td></tr>
+  <tr><td class="k">Post-operative diagnosis</td><td>{{ s.post_op_diagnosis or '-' }}</td></tr>
+</table>
+<div class="sec">Findings</div><div class="pre">{{ s.findings or '-' }}</div>
+<div class="sec">Procedure details</div><div class="pre">{{ s.procedure_details }}</div>
+<table class="info" style="margin-top:6px">
+  <tr><td class="k">Implants</td><td>{{ s.implants or 'None' }}</td></tr>
+  <tr><td class="k">Estimated blood loss</td><td>{{ s.blood_loss_ml if s.blood_loss_ml is not none else '-' }} ml</td></tr>
+  <tr><td class="k">Complications</td><td>{{ s.complications or 'None' }}</td></tr>
+  <tr><td class="k">Specimen</td><td>{{ s.specimen or 'None' }}</td></tr>
+</table>
+<div class="sec">Post-operative orders</div><div class="pre">{{ s.post_op_orders or '-' }}</div>
+<div class="sec">WHO surgical safety checklist</div>
+<div style="font-size:11px">{% for step in steps %}{% set d = cl.get(step) %}{{ titles[step] }}: {% if d %}done by {{ d.by_name }} at {{ d.at.replace('T',' ') }}{% else %}NOT DONE{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</div>
+<div class="sign"><div>{{ s.note_author.name if s.note_author }}{% if s.note_author and s.note_author.registration_no %}<br>Reg. no. {{ s.note_author.registration_no }}{% endif %}<br>Surgeon · {{ s.note_at|dt }}</div>
+  <div>{{ s.anaesthetist.name if s.anaesthetist else '&nbsp;'|safe }}<br>Anaesthetist</div></div>
+{% endblock %}

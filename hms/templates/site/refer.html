@@ -1,0 +1,28 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Refer a patient') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Refer a patient')) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-two">
+  <div class="ws-box">{{ p.flashes() }}
+    <form method="post" class="ws-form">{{ csrf() }}{{ p.hp_field() }}
+      <h3>{{ t('For doctors and clinics') }}</h3><p class="muted" style="margin:0 0 6px">{{ t('Send us your patient and our team will call them to arrange the visit.') }}</p>
+      <div class="g2">
+        <div><label>{{ t('Your name (doctor)') }} *</label><input name="doctor_name" required maxlength="120" value="{{ f.get('doctor_name', '') }}"></div>
+        <div><label>{{ t('Your mobile') }} *</label><input name="doctor_mobile" required maxlength="20" inputmode="tel" value="{{ f.get('doctor_mobile', '') }}"></div>
+        <div><label>{{ t('Your email') }}</label><input name="doctor_email" type="email" maxlength="120" value="{{ f.get('doctor_email', '') }}"></div>
+        <div><label>{{ t('Clinic / hospital name') }}</label><input name="facility" maxlength="150" value="{{ f.get('facility', '') }}"></div>
+        <div><label>{{ t('Patient name') }} *</label><input name="patient_name" required maxlength="120" value="{{ f.get('patient_name', '') }}"></div>
+        <div><label>{{ t('Patient mobile') }} *</label><input name="patient_mobile" required maxlength="20" inputmode="tel" value="{{ f.get('patient_mobile', '') }}"></div>
+        <div><label>{{ t('Refer to') }}</label><select name="department_id"><option value="">{{ t('Any specialty') }}</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if (f.get('department_id')|int) == d.id }}>{{ pick(d.name, d.name_ur) }}</option>{% endfor %}</select></div>
+        <div><label>{{ t('How soon') }}</label><select name="timeframe">{% for x in timeframes %}<option value="{{ x }}" {{ 'selected' if f.get('timeframe', 'Routine') == x }}>{{ t(x) }}</option>{% endfor %}</select></div>
+      </div>
+      <label>{{ t('Reason for referral') }}</label><textarea name="reason" maxlength="1000">{{ f.get('reason', '') }}</textarea>
+      <label class="check" style="color:var(--ink);font-weight:400"><input type="checkbox" name="consent" value="1" required> <span>{{ t('The patient agreed that their name and mobile number may be shared with the hospital.') }}</span></label>
+      <p class="note">{{ t('Do not send reports or medical records through this form. The patient can bring them to the visit.') }}</p>
+      <button class="ws-btn">{{ t('Send referral') }} <svg class="i"><use href="#i-arrow"/></svg></button>
+    </form></div>
+  <aside class="ws-side"><div class="ws-box dark"><h2>{{ t('Urgent case?') }}</h2><p>{{ t('For an emergency, call us directly.') }}</p>
+    {% if s.emergency %}<a class="ws-btn ghost" href="tel:{{ s.emergency }}">{{ s.emergency }}</a>{% endif %}</div></aside>
+</div></div></section>
+{% endblock %}

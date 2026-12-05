@@ -1,0 +1,10 @@
+{% extends "portal/_base.html" %}
+{% block portal %}<div class="card" style="max-width:440px;margin:30px auto"><h1>My records</h1>
+  <p class="muted">See your appointments, prescriptions, lab reports and bills.</p>
+  <form method="post">{{ csrf() }}
+    <label>Mobile number registered at the hospital</label><input name="mobile" inputmode="tel" value="{{ mobile }}" {{ 'readonly' if step == 'code' }} required autocomplete="tel">
+    {% if step == 'code' %}<label>6-digit code from the SMS</label><input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus>
+      <p><button class="btn">Log in</button></p></form>
+    <form method="post">{{ csrf() }}<input type="hidden" name="mobile" value="{{ mobile }}"><button class="btn sec small">Send a new code</button></form>
+    {% else %}<p><button class="btn">Send me a code</button></p></form>{% endif %}
+</div>{% endblock %}

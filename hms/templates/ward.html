@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <div><h1>Ward · inpatients</h1><p class="sub">{{ shift }} shift · {{ now_dt|dt }}. Open a patient to give medicines, record vitals and write notes.</p></div>
+  {% if me.role == 'doctor' %}<div style="flex:0 0 auto;min-width:0;white-space:nowrap"><a class="btn sec small" href="{{ url_for('ward.ward', mine=1) }}">My patients</a>
+    <a class="btn sec small" href="{{ url_for('ward.ward', mine=0) }}">All patients</a></div>{% endif %}
+</div>
+<div class="card">
+  <table>
+    <tr><th>Bed</th><th>Patient</th><th>Doctor</th><th>Day</th><th>Medicines now</th><th>Last vitals</th><th>Alerts</th><th></th></tr>
+    {% for r in rows %}{% set a = r.a %}
+    <tr>
+      <td><b>{{ a.bed.bed_no }}</b><div class="tag">{{ a.bed.ward }}</div></td>
+      <td><b>{{ a.patient.name }}</b><div class="tag">{{ a.patient.uhid }} · {{ a.patient.age }} / {{ a.patient.gender }}</div>{% if a.patient.allergies %}<span class="alert">Allergy: {{ a.patient.allergies }}</span>{% endif %}</td>
+      <td>{{ a.doctor.name }}</td>
+      <td>{{ (now_dt.date() - a.admitted_at.date()).days + 1 }}</td>
+      <td>{% if r.overdue %}<span class="badge b-cancelled">{{ r.overdue }} overdue</span> {% endif %}{% if r.due %}<span class="badge b-pending">{{ r.due }} due now</span>{% endif %}
+        {% if not r.overdue and not r.due %}<span class="muted">nothing due</span>{% endif %}</td>
+      <td>{% if r.last_v %}<span class="tag">{{ r.last_v.taken_at|dt }}</span><br>{% if r.last_v.temp %}{{ r.last_v.temp }}°F {% endif %}{% if r.last_v.pulse %}P {{ r.last_v.pulse }} {% endif %}{% if r.last_v.bp_sys %}BP {{ r.last_v.bp_sys }}/{{ r.last_v.bp_dia }} {% endif %}{% if r.last_v.spo2 %}SpO2 {{ r.last_v.spo2 }}%{% endif %}
+        {% else %}<span class="alert">none yet</span>{% endif %}</td>
+      <td>{% if r.last_v and r.last_v.abnormal %}<span class="alert">{{ r.last_v.abnormal }}</span>{% endif %}{% if r.critical %} <span class="alert">{{ r.critical }} critical lab</span>{% endif %}</td>
+      <td class="right"><a class="btn small" href="{{ url_for('ward.chart', aid=a.id) }}">Open chart</a></td>
+    </tr>
+    {% else %}<tr><td colspan="8" class="muted">No inpatients right now.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

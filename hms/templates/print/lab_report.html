@@ -1,0 +1,31 @@
+{% extends "print/base.html" %}
+{% block doc %}
+<div class="doc-title">Laboratory and imaging report</div>
+<table class="info"><tr>
+  <td><table class="info">
+    <tr><td class="k">Patient</td><td><b>{{ p.name }}</b></td></tr>
+    <tr><td class="k">UHID</td><td>{{ p.uhid }}</td></tr>
+    <tr><td class="k">Age / sex</td><td>{{ p.age }} / {{ p.gender }}</td></tr>
+  </table></td>
+  <td><table class="info">
+    <tr><td class="k">Referred by</td><td>{{ v.doctor.name }}</td></tr>
+    <tr><td class="k">Ordered</td><td>{{ orders[0].ordered_at|dt }}</td></tr>
+    <tr><td class="k">Reported</td><td>{{ orders[-1].reported_at|dt }}</td></tr>
+  </table></td>
+</tr></table>
+<table class="grid" style="margin-top:12px">
+  <tr><th>Test</th><th>Result</th><th>Unit</th><th>Normal range / notes</th><th>Flag</th></tr>
+  {% for o in orders %}<tr><td><b>{{ o.test.name }}</b><div class="muted" style="font-size:10.5px">{{ o.test.category }}{% if o.test.sample %} · {{ o.test.sample }}{% endif %}{% if o.sample_no %} · sample {{ o.sample_no }}{% endif %}{% if o.collected_at %} · collected {{ o.collected_at|dt }}{% endif %}</div>
+    {% if o.amended_at %}<div style="font-size:10.5px"><b>AMENDED {{ o.amended_at|dt }}</b> - see note below</div>{% endif %}</td>
+    <td class="pre"><b>{{ o.result }}</b></td><td>{{ o.test.unit }}</td><td>{{ o.test.normal_range }}</td>
+    <td>{% if o.flag %}<span class="flag">{{ o.flag }}</span>{% endif %}</td></tr>{% endfor %}
+</table>
+{% for o in orders if o.amend_log %}<p style="font-size:10.5px;margin:8px 0 0"><b>Amendment ({{ o.test.name }}):</b> {{ o.amend_log.splitlines()[-1] }}</p>{% endfor %}
+{% for o in orders if o.verify_note %}<p style="font-size:10.5px;margin:6px 0 0"><b>Comment ({{ o.test.name }}):</b> {{ o.verify_note }}</p>{% endfor %}
+<p class="muted" style="margin-top:10px">Results should be read by a qualified doctor together with the clinical picture.</p>
+{% set tech = orders|map(attribute='entered_by_user')|select|map(attribute='name')|unique|join(', ') %}
+{% set signer = orders[-1].signed_by_user %}
+<div class="sign"><div>{{ tech or '&nbsp;'|safe }}<br>Lab technician</div>
+  <div>{{ signer.name if signer }}{% if signer and signer.qualifications %}, {{ signer.qualifications }}{% endif %}{% if signer and signer.registration_no %}<br>Reg. no. {{ signer.registration_no }}{% endif %}
+    <br>Pathologist / radiologist · signed {{ orders[-1].reported_at|dt }}</div></div>
+{% endblock %}

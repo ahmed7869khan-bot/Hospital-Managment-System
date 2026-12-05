@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Log in · HMS{% endblock %}
+{% block public %}
+<div class="login">
+  <div class="card">
+    <h1>Hospital Management System</h1>
+    <p class="sub">One connected platform for the whole hospital.</p>
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <label>Username</label><input name="username" autofocus required>
+      <label>Password</label><input name="password" type="password" required>
+      <p><button class="btn">Log in</button></p>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Demo logins</h2>
+    <p class="muted">Every demo user's password is <b>{{ demo_pw }}</b>. All patients and data are fictional.</p>
+    <table class="demo">
+      {% for u, n, role, dept, fee in users %}
+      <tr><td><b>{{ u }}</b></td><td>{{ role }}</td><td class="muted">{{ n }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

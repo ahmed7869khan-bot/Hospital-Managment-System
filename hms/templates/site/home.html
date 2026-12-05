@@ -1,0 +1,139 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block body %}
+<section class="ws-hero" id="hero"><span class="ring"></span>
+<div class="wrap slide on">
+  <div>
+    <span class="kick">{{ hospital_name }} · {{ t('Emergency 24 x 7') }}</span>
+    <h1>{{ s.hero_title }}</h1>
+    <p>{{ s.hero_text }}</p>
+    <div class="btns"><a class="ws-btn ghost" href="{{ url_for('site.book') }}">{{ t('Book appointment') }}</a>
+      <a class="ws-btn line" style="color:#fff;border-color:#fff" href="{{ url_for('site.doctors') }}">{{ t('Find a doctor') }}</a></div>
+  </div>
+  {% if s.picture == 'photos' and s.honeycomb|length == 7 %}<div class="art hexes">
+    {% for src in s.honeycomb %}<span class="hx h{{ loop.index }}"><img src="{{ src }}" alt=""></span>{% endfor %}</div>
+  {% elif s.picture == 'specialties' %}<div class="art honey"><img src="{{ url_for('static', filename='img/specialties.svg') }}" alt="{{ t('Our specialties') }}"></div>
+  {% else %}<div class="art"><span class="dots"></span><div class="ph">
+    {% if s.picture == 'photo' and has_hero %}<img src="{{ url_for('auth.branding', kind='hero') }}" alt="">
+    {% else %}<img src="{{ url_for('static', filename='img/' ~ ('consultation.svg' if s.picture == 'consultation' else 'doctors.svg')) }}" alt="">{% endif %}
+  </div></div>{% endif %}
+</div>
+{% for sl in slides %}<div class="wrap slide">
+  <div>
+    <span class="kick">{{ hospital_name }}</span>
+    <h1>{{ pick(sl.title, sl.title_ur) }}</h1>
+    {% if sl.text %}<p>{{ pick(sl.text, sl.text_ur) }}</p>{% endif %}
+    <div class="btns"><a class="ws-btn ghost" href="{{ safe_link(sl.link) }}">{{ t(sl.button or 'Book now') }}</a>
+      {% if sl.ends_on %}<span class="valid">{{ t('Valid till') }} {{ sl.ends_on|d }}</span>{% endif %}</div>
+  </div>
+  {% if stock(sl.photo) %}<div class="art pic"><img src="{{ stock(sl.photo) }}" alt="" loading="lazy"></div>{% endif %}
+</div>{% endfor %}
+{% if slides %}<div class="ws-dots wrap">{% for i in range(slides|length + 1) %}<button type="button" class="{{ 'on' if loop.first }}" data-i="{{ i }}" aria-label="Slide {{ i + 1 }}"></button>{% endfor %}</div>
+<script>
+(function () {
+  var hero = document.getElementById('hero'), slides = hero.querySelectorAll('.slide'), dots = hero.querySelectorAll('.ws-dots button'), i = 0, timer;
+  function show(n) { slides[i].classList.remove('on'); dots[i].classList.remove('on'); i = (n + slides.length) % slides.length;
+    slides[i].classList.add('on'); dots[i].classList.add('on'); }
+  function start() { timer = setInterval(function () { show(i + 1); }, 6000); }
+  dots.forEach(function (d) { d.addEventListener('click', function () { clearInterval(timer); show(+d.dataset.i); start(); }); });
+  hero.addEventListener('mouseenter', function () { clearInterval(timer); }); hero.addEventListener('mouseleave', start);
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) start();
+})();
+</script>{% endif %}
+</section>
+
+<section class="ws-quick"><div class="wrap"><div class="row">
+  <a href="{{ url_for('site.search') }}"><span class="q"><svg><use href="#i-search"/></svg></span><span><b>{{ t('Search') }}</b><small>{{ t('Search doctors or specialties') }}</small></span></a>
+  <a href="{{ url_for('site.doctors') }}"><span class="q"><svg><use href="#i-doctor"/></svg></span><span><b>{{ t('Find a doctor') }}</b><small>{{ t('All doctors') }}</small></span></a>
+  <a href="{{ url_for('site.book') }}"><span class="q"><svg><use href="#i-cal"/></svg></span><span><b>{{ t('Book appointment') }}</b><small>{{ t('Book now') }}</small></span></a>
+  <a href="https://wa.me/{{ s.whatsapp }}" target="_blank" rel="noopener"><span class="q"><svg><use href="#i-wa"/></svg></span><span><b>{{ t('WhatsApp') }}</b><small>{{ s.whatsapp or '' }}</small></span></a>
+  <a href="tel:{{ s.emergency }}"><span class="q"><svg><use href="#i-emergency"/></svg></span><span><b>{{ t('Emergency 24 x 7') }}</b><small>{{ s.emergency or '' }}</small></span></a>
+</div></div></section>
+
+<section class="ws-sec"><div class="wrap">
+  <div class="ws-h"><div class="k">{{ hospital_name }}</div><h2>{{ t('Our specialties') }}</h2></div>
+  {% if depts %}<div class="ws-grid">{% for d in depts %}{{ p.spec_card(d) }}{% endfor %}</div>
+  <div class="ws-more"><a class="ws-btn line" href="{{ url_for('site.specialties') }}">{{ t('All specialties') }}</a></div>
+  {% else %}<div class="ws-empty">{{ t('Coming soon.') }}</div>{% endif %}
+</div></section>
+
+{% if offers %}<section class="ws-sec alt"><div class="wrap">
+  <div class="ws-h"><div class="k">{{ hospital_name }}</div><h2>{{ t('Offers and camps') }}</h2></div>
+  {% include "site/_offers.html" %}
+  <div class="ws-more"><a class="ws-btn line" href="{{ url_for('site.offers') }}">{{ t('All offers') }}</a></div>
+</div></section>{% endif %}
+
+{% if centres %}<section class="ws-sec"><div class="wrap">
+  <div class="ws-h"><div class="k">{{ hospital_name }}</div><h2>{{ t('Centres of excellence') }}</h2></div>
+  {% include "site/_centres.html" %}
+</div></section>{% endif %}
+
+{% if stats.doctors or stats.specialties %}<section class="ws-stats"><div class="wrap"><div class="row" style="grid-template-columns:repeat({{ 2 + (1 if stats.doctors else 0) + (1 if stats.beds else 0) }},1fr)">
+  <div><b>{{ stats.specialties }}</b><span>{{ t('Specialties') }}</span></div>
+  {% if stats.doctors %}<div><b>{{ stats.doctors }}</b><span>{{ t('Doctors') }}</span></div>{% endif %}
+  {% if stats.beds %}<div><b>{{ stats.beds }}</b><span>{{ t('Beds') }}</span></div>{% endif %}
+  <div><b>24 x 7</b><span>{{ t('Emergency') }}</span></div>
+</div></div></section>{% endif %}
+
+<section class="ws-sec alt"><div class="wrap">
+  <div class="ws-h"><div class="k">{{ t('Find a doctor') }}</div><h2>{{ t('Our doctors') }}</h2></div>
+  {% if doctors %}<div class="ws-docs">{% for d in doctors %}{{ p.doc_card(d) }}{% endfor %}</div>
+  <div class="ws-more"><a class="ws-btn line" href="{{ url_for('site.doctors') }}">{{ t('All doctors') }}</a></div>
+  {% else %}<div class="ws-empty">{{ t('Coming soon.') }}</div>{% endif %}
+</div></section>
+
+<section class="ws-sec"><div class="wrap">
+  <div class="ws-bookband">
+    <div class="f">{{ p.book_form({}, depts_nav, doctors_all or doctors, None, None, today, sources=sources) }}</div>
+    <div class="c">
+      <h3>{{ t('Contact us') }}</h3>
+      {% if s.phone %}<div class="ln"><svg class="i"><use href="#i-phone"/></svg><div>{{ t('Phone') }}<br><a href="tel:{{ s.phone }}">{{ s.phone }}</a></div></div>{% endif %}
+      {% if s.emergency %}<div class="ln"><svg class="i"><use href="#i-emergency"/></svg><div>{{ t('Emergency 24 x 7') }}<br><a href="tel:{{ s.emergency }}">{{ s.emergency }}</a></div></div>{% endif %}
+      <div class="ln"><svg class="i"><use href="#i-clock"/></svg><div>{{ t('Open hours') }}<br><span style="white-space:pre-line">{{ s.hours }}</span></div></div>
+      {% if s.address %}<div class="ln"><svg class="i"><use href="#i-pin"/></svg><div>{{ t('Address') }}<br>{{ s.address }}</div></div>{% endif %}
+      {% if s.whatsapp %}<a class="ws-btn wa" href="https://wa.me/{{ s.whatsapp }}" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>{{ t('WhatsApp') }}</a>{% endif %}
+    </div>
+  </div>
+</div></section>
+
+{% if packages %}<section class="ws-sec alt"><div class="wrap">
+  <div class="ws-h"><div class="k">{{ hospital_name }}</div><h2>{{ t('Health packages') }}</h2></div>
+  {% include "site/_packs.html" %}
+  <div class="ws-more"><a class="ws-btn line" href="{{ url_for('site.packages') }}">{{ t('Health packages') }}</a></div>
+</div></section>{% endif %}
+
+{% if payers %}<section class="ws-sec"><div class="wrap">
+  <div class="ws-h"><div class="k">{{ t('Insurance') }}</div><h2>{{ t('Insurance and TPA partners') }}</h2></div>
+  {% include "site/_logos.html" %}
+  <div class="ws-more"><a class="ws-btn line" href="{{ url_for('site.insurance') }}">{{ t('Insurance') }}</a></div>
+</div></section>{% endif %}
+
+{% if testimonials %}<section class="ws-sec alt"><div class="wrap">
+  <div class="ws-h"><div class="k">{{ t('Patient stories') }}</div><h2>{{ t('What our patients say') }}</h2></div>
+  <div class="ws-quotes">{% for q in testimonials %}<div class="ws-quote"><div class="stars">{{ '★' * (q.rating or 5) }}{{ '☆' * (5 - (q.rating or 5)) }}</div>
+    <p>“{{ pick(q.text, q.text_ur) }}”</p><b>{{ q.name }}</b></div>{% endfor %}</div>
+</div></section>{% endif %}
+
+<section class="ws-sec{{ '' if testimonials else ' alt' }}"><div class="wrap">
+  <div class="ws-h"><div class="k">{{ t('Patient services') }}</div><h2>{{ t('Your visit in 4 steps') }}</h2></div>
+  <div class="ws-steps">
+    <div class="ws-step"><div class="n">01</div><h3>{{ t('Book appointment') }}</h3><p>{{ t('Online, by phone or on WhatsApp.') }}</p></div>
+    <div class="ws-step"><div class="n">02</div><h3>{{ t('Register at reception') }}</h3><p>{{ t('Bring your ID and any old reports.') }}</p></div>
+    <div class="ws-step"><div class="n">03</div><h3>{{ t('Meet your doctor') }}</h3><p>{{ t('Consultation, tests and treatment plan.') }}</p></div>
+    <div class="ws-step"><div class="n">04</div><h3>{{ t('Follow-up care') }}</h3><p>{{ t('Reports, medicines and your next visit.') }}</p></div>
+  </div>
+  <div class="ws-more"><a class="ws-btn line" href="{{ url_for('site.guide') }}">{{ t('Patient guide') }}</a></div>
+</div></section>
+
+{% if articles %}<section class="ws-sec alt"><div class="wrap">
+  <div class="ws-h"><div class="k">{{ hospital_name }}</div><h2>{{ t('Health tips') }}</h2></div>
+  {% include "site/_articles.html" %}
+  <div class="ws-more"><a class="ws-btn line" href="{{ url_for('site.articles') }}">{{ t('Health tips') }}</a></div>
+</div></section>{% endif %}
+
+<section class="ws-cta"><div class="wrap">
+  <div><h2>{{ t('Need help now?') }}</h2><p>{{ t('Our emergency team is available 24 x 7.') }}</p></div>
+  <div class="btns">{% if s.emergency %}<a class="ws-btn ghost" href="tel:{{ s.emergency }}"><svg class="i"><use href="#i-phone"/></svg>{{ s.emergency }}</a>{% endif %}
+    <a class="ws-btn ghost" href="{{ url_for('site.book') }}">{{ t('Book appointment') }}</a></div>
+</div></section>
+{% endblock %}

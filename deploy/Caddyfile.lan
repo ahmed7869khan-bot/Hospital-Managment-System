@@ -1,0 +1,18 @@
+# HTTPS inside the hospital network (staff app). Caddy makes its own certificate authority ("tls internal").
+# 1. Change hms.cmc.local to the name staff will type (add it to the router / DNS, or each PC's hosts file).
+# 2. Run:  caddy run --config deploy\Caddyfile.lan      (or install as a service - see docs/GO_LIVE.md)
+# 3. Install Caddy's root certificate on each staff PC once (caddy trust, or copy the root.crt - see docs/GO_LIVE.md).
+hms.cmc.local {
+	tls internal
+	encode gzip
+	reverse_proxy 127.0.0.1:8000
+	request_body {
+		max_size 25MB
+	}
+	log {
+		output file C:\HMS\caddy-access.log {
+			roll_size 20MiB
+			roll_keep 10
+		}
+	}
+}

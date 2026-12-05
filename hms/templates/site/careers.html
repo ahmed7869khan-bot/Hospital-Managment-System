@@ -1,0 +1,29 @@
+{% extends "site/base.html" %}
+{% import "site/_parts.html" as p with context %}
+{% block title %}{{ t('Careers') }} · {{ hospital_name }}{% endblock %}
+{% block body %}
+{{ p.banner(t('Careers')) }}
+<section class="ws-sec"><div class="wrap"><div class="ws-two">
+  <div>
+    <h2 style="color:var(--navy);margin:0 0 16px">{{ t('Current openings') }}</h2>
+    {% for o in openings %}<div class="ws-box ws-job"><div><h3>{{ o.title }}</h3><small class="muted">{{ pick(o.department.name, o.department.name_ur) if o.department else '' }}{% if o.location %} · {{ o.location }}{% endif %}</small>
+      {% for para in lines(o.description) %}<p>{{ para }}</p>{% endfor %}</div><a class="ws-btn line" href="{{ url_for('site.careers', job=o.id) }}#apply">{{ t('Apply') }}</a></div>
+    {% else %}<div class="ws-empty">{{ t('No openings right now. You can still send your details below.') }}</div>{% endfor %}
+    <div class="ws-box" id="apply" style="margin-top:22px">{{ p.flashes() }}
+      <form method="post" class="ws-form">{{ csrf() }}{{ p.hp_field() }}<h3>{{ t('Apply') }}</h3>
+        <div class="g2">
+          <div><label>{{ t('Position') }}</label><select name="opening_id"><option value="">{{ t('General application') }}</option>{% for o in openings %}<option value="{{ o.id }}" {{ 'selected' if sel == o.id }}>{{ o.title }}</option>{% endfor %}</select></div>
+          <div><label>{{ t('Your name') }} *</label><input name="name" required maxlength="120" value="{{ f.get('name', '') }}"></div>
+          <div><label>{{ t('Mobile number') }} *</label><input name="mobile" required maxlength="20" inputmode="tel" value="{{ f.get('mobile', '') }}"></div>
+          <div><label>{{ t('Email (optional)') }}</label><input name="email" type="email" maxlength="120" value="{{ f.get('email', '') }}"></div>
+          <div><label>{{ t('Qualification') }}</label><input name="qualification" maxlength="200" value="{{ f.get('qualification', '') }}"></div>
+          <div><label>{{ t('Experience (years)') }}</label><input name="experience_years" type="number" min="0" max="60" value="{{ f.get('experience_years', '') }}"></div>
+        </div>
+        <label>{{ t('About you') }}</label><textarea name="message" maxlength="1000">{{ f.get('message', '') }}</textarea>
+        <label class="check" style="color:var(--ink);font-weight:400"><input type="checkbox" name="consent" value="1" required> <span>{{ t('I agree that the hospital may store my details for recruitment.') }}</span></label>
+        <p class="note">{{ t('Shortlisted candidates will be asked to bring their CV and certificates.') }}</p>
+        <button class="ws-btn">{{ t('Send') }} <svg class="i"><use href="#i-arrow"/></svg></button></form></div>
+  </div>
+  <aside class="ws-side"><div class="ws-box dark"><h2>{{ t('Work with us') }}</h2><p>{{ t('We welcome doctors, nurses, technicians and support staff who care about patients.') }}</p></div></aside>
+</div></div></section>
+{% endblock %}

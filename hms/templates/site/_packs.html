@@ -1,0 +1,2 @@
+{% import "site/_parts.html" as pp with context %}
+<div class="ws-packs">{% for k in packages %}{{ pp.pack_card(k) }}{% endfor %}</div>

@@ -1,0 +1,13 @@
+{% extends "print/base.html" %}
+{% block doc %}
+<div class="doc-title">OPD token</div>
+<div style="text-align:center;font-size:44px;font-weight:bold;margin:6px 0">{{ a.token }}</div>
+<table class="info">
+  <tr><td class="k">Patient</td><td><b>{{ a.patient.name }}</b></td></tr>
+  <tr><td class="k">UHID</td><td>{{ a.patient.uhid }}</td></tr>
+  <tr><td class="k">Doctor</td><td>{{ a.doctor.name }}</td></tr>
+  {% if a.doctor.department %}<tr><td class="k">Department</td><td>{{ a.doctor.department.name }}</td></tr>{% endif %}
+  <tr><td class="k">Date</td><td>{{ a.date|d }} · {{ a.time }}</td></tr>
+</table>
+<p class="muted" style="text-align:center;margin-top:8px">Please wait for your token number to be called.</p>
+{% endblock %}
